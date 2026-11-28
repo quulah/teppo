@@ -1,12 +1,13 @@
-import type { Mood, SimEvent } from '../sim/types';
+import type { Mood, MusicDepth, SimEvent } from '../sim/types';
 import { createMuffle, type Muffle } from './muffle';
-import { createMusic, type Music } from './music';
+import { createMusic, trackFor, type Music, type TrackKey } from './music';
 import { createSfx } from './sfx';
 
 export interface Audio {
   /** Called on every key press; the first call may create the audio context. */
   resume(): void;
-  setMood(mood: Mood): void;
+  /** Picks the music from the sim's mood and the diver's depth. */
+  setMusic(mood: Mood, depth: MusicDepth): void;
   handle(events: readonly SimEvent[]): void;
   /** Returns the new muted state. */
   toggleMute(): boolean;
@@ -22,7 +23,7 @@ interface Engine {
   sfx: (events: readonly SimEvent[]) => void;
 }
 
-function createEngine(muted: boolean, mood: Mood): Engine {
+function createEngine(muted: boolean, track: TrackKey): Engine {
   const ctx = new AudioContext();
   const master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
@@ -33,7 +34,7 @@ function createEngine(muted: boolean, mood: Mood): Engine {
   return {
     ctx,
     master,
-    music: createMusic(ctx, muffle.input, mood),
+    music: createMusic(ctx, muffle.input, track),
     muffle,
     sfx: createSfx(ctx, master),
   };
@@ -42,23 +43,23 @@ function createEngine(muted: boolean, mood: Mood): Engine {
 export function createAudio(): Audio {
   let supported = typeof AudioContext !== 'undefined';
   let muted = false;
-  let mood: Mood = 'calm';
+  let track: TrackKey = 'calm-shallows';
   let engine: Engine | null = null;
 
   return {
     resume() {
       if (!engine && supported) {
         try {
-          engine = createEngine(muted, mood);
+          engine = createEngine(muted, track);
         } catch {
           supported = false;
         }
       }
       if (engine?.ctx.state === 'suspended') engine.ctx.resume().catch(() => {});
     },
-    setMood(next) {
-      mood = next;
-      engine?.music.setMood(next);
+    setMusic(mood, depth) {
+      track = trackFor(mood, depth);
+      engine?.music.setTrack(track);
     },
     handle(events) {
       if (!engine || engine.ctx.state !== 'running') return;

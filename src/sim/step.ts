@@ -22,8 +22,8 @@ import {
   hackRope,
   updateTeppo,
 } from './teppo';
-import type { GameState, Input, Vec } from './types';
-import { generateWorld, isSolid, moveBody } from './world';
+import type { GameState, Input, MusicDepth, Vec } from './types';
+import { generateWorld, isSolid, moveBody, zoneAt } from './world';
 
 export function createGame(seed: number): GameState {
   const world = generateWorld(seed);
@@ -61,6 +61,7 @@ export function createGame(seed: number): GameState {
     },
     mood: 'calm',
     dangerTimer: 0,
+    musicDepth: 'shallows',
     outcome: 'playing',
     cheated: false,
     stats: { treasure: 0, kills: 0, deeds: 0 },
@@ -260,6 +261,20 @@ function updateMood(state: GameState, dt: number): void {
   state.dangerTimer = chased ? TIMING.dangerLinger : Math.max(0, state.dangerTimer - dt);
   if (bossMood(state.teppo)) state.mood = 'boss';
   else state.mood = state.dangerTimer > 0 ? 'danger' : 'calm';
+  state.musicDepth = musicDepth(state);
+}
+
+function depthAt(state: GameState, y: number): MusicDepth {
+  const zone = zoneAt(state.world, y);
+  return zone === 'lair' ? 'abyss' : zone;
+}
+
+/** Changes only when the diver is at least the margin past a border, so both sides agree. */
+function musicDepth(state: GameState): MusicDepth {
+  const { y } = state.player.pos;
+  const margin = TIMING.depthMusicMargin;
+  const above = depthAt(state, y - margin);
+  return above === depthAt(state, y + margin) ? above : state.musicDepth;
 }
 
 const STAGES: ((state: GameState, dt: number, input: Input) => void)[] = [

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAudio } from '../src/audio/audio';
 import { echoes } from '../src/audio/endings';
 import { muffleSchedule } from '../src/audio/muffle';
-import { RESUME_WINDOW, resumeStep } from '../src/audio/music';
+import { RESUME_WINDOW, resumeStep, trackFor } from '../src/audio/music';
 import { ROOT, midiToFreq, scaleNote } from '../src/audio/notes';
 
 describe('notes', () => {
@@ -40,15 +40,25 @@ describe('muffleSchedule', () => {
   });
 });
 
+describe('trackFor', () => {
+  it('plays danger and boss at any depth and the depth track when calm', () => {
+    for (const depth of ['shallows', 'kelp', 'abyss'] as const) {
+      expect(trackFor('danger', depth)).toBe('danger');
+      expect(trackFor('boss', depth)).toBe('boss');
+      expect(trackFor('calm', depth)).toBe(`calm-${depth}`);
+    }
+  });
+});
+
 describe('createAudio without WebAudio', () => {
   it('is a safe no-op', () => {
     const audio = createAudio();
     expect(() => {
-      audio.setMood('boss');
+      audio.setMusic('boss', 'abyss');
       audio.handle([{ type: 'lowOxygen' }]);
       audio.resume();
       audio.resume();
-      audio.setMood('calm');
+      audio.setMusic('calm', 'kelp');
       audio.handle([]);
     }).not.toThrow();
   });

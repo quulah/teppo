@@ -1,4 +1,6 @@
 export type Mood = 'calm' | 'danger' | 'boss';
+/** Which calm track plays: the lair shares the Abyss. */
+export type MusicDepth = 'shallows' | 'kelp' | 'abyss';
 export type Outcome = 'playing' | 'dead' | 'dragged' | 'pearl' | 'friend';
 export type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 export type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
@@ -230,6 +232,8 @@ export interface GameState {
   mood: Mood;
   /** Seconds the danger mood still lingers. */
   dangerTimer: number;
+  /** Follows the diver's zone, changing only once they are well past a border. */
+  musicDepth: MusicDepth;
   outcome: Outcome;
   /** Set by the test loadout; such runs are not recorded. */
   cheated: boolean;

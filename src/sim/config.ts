@@ -259,7 +259,13 @@ export const TEPPO = {
   summonDistance: 48,
 };
 
-export const TIMING = { teppoWarning: 225, teppoArrival: 240, dangerLinger: 7 };
+export const TIMING = {
+  teppoWarning: 225,
+  teppoArrival: 240,
+  dangerLinger: 7,
+  /** Pixels past a zone border before the calm music follows, so bobbing on a border does not flip it. */
+  depthMusicMargin: 32,
+};
 
 export const SCORE = {
   depthPerPixel: 1,

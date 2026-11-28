@@ -157,7 +157,8 @@ function frame(now: number): void {
   }
   state.events = events;
 
-  audio.setMood(screen.kind === 'title' || screen.kind === 'score' ? 'calm' : state.mood);
+  if (screen.kind === 'title' || screen.kind === 'score') audio.setMusic('calm', 'shallows');
+  else audio.setMusic(state.mood, state.musicDepth);
   audio.handle(events);
   renderer.draw(state, screen, accumulator / STEP);
   requestAnimationFrame(frame);
