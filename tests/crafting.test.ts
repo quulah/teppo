@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { PLAYER, RECIPE_COSTS, SCORE } from '../src/sim/config';
+import { RECIPES, canCraft, craft } from '../src/sim/crafting';
+import { scoreBreakdown } from '../src/sim/score';
+import { step } from '../src/sim/step';
+import type { GameState, RecipeId } from '../src/sim/types';
+import { DT, IDLE, arena } from './helpers';
+
+function afford(state: GameState, id: RecipeId): void {
+  Object.assign(state.player.inventory, RECIPE_COSTS[id]);
+}
+
+const EMPTY = { shell: 0, stone: 0, kelp: 0, scrap: 0, pearl: 0 };
+
+describe('crafting', () => {
+  it('lists the six recipes', () => {
+    expect(RECIPES.map((r) => r.id)).toEqual([
+      'harpoon',
+      'armour',
+      'tank',
+      'lamp',
+      'ward',
+      'salve',
+    ]);
+  });
+
+  it.each(['harpoon', 'armour', 'tank', 'lamp', 'ward'] as const)(
+    'crafts %s once, consuming its cost',
+    (id) => {
+      const state = arena();
+      afford(state, id);
+      expect(canCraft(state, id)).toBe(true);
+      expect(craft(state, id)).toBe(true);
+      expect(state.player.inventory).toEqual(EMPTY);
+      expect(state.player.upgrades[id]).toBe(true);
+      expect(state.events).toContainEqual({ type: 'craft', recipe: id });
+
+      afford(state, id);
+      expect(craft(state, id)).toBe(false);
+      expect(state.player.inventory).not.toEqual(EMPTY);
+    },
+  );
+
+  it('refuses a recipe the diver cannot afford', () => {
+    const state = arena();
+    state.player.inventory.stone = 3;
+    state.player.inventory.kelp = 1;
+    expect(craft(state, 'harpoon')).toBe(false);
+    expect(state.player.inventory).toEqual({ ...EMPTY, stone: 3, kelp: 1 });
+    expect(state.player.upgrades.harpoon).toBe(false);
+  });
+
+  it('applies the air tank and tide ward effects', () => {
+    const state = arena();
+    state.player.oxygen = 10;
+    afford(state, 'tank');
+    craft(state, 'tank');
+    expect(state.player.oxygenMax).toBe(PLAYER.oxygen + 60);
+    expect(state.player.oxygen).toBe(state.player.oxygenMax);
+    afford(state, 'ward');
+    craft(state, 'ward');
+    expect(state.player.wardCharges).toBe(3);
+  });
+
+  it('makes the harpoon gun fire projectiles', () => {
+    const state = arena();
+    afford(state, 'harpoon');
+    craft(state, 'harpoon');
+    step(state, { ...IDLE, attack: true }, DT);
+    expect(state.projectiles).toHaveLength(1);
+  });
+
+  it('crafts salves repeatedly and uses one with Q below full health', () => {
+    const state = arena();
+    state.player.inventory.kelp = 4;
+    expect(craft(state, 'salve')).toBe(true);
+    expect(craft(state, 'salve')).toBe(true);
+    expect(craft(state, 'salve')).toBe(false);
+    expect(state.player.salves).toBe(2);
+
+    step(state, { ...IDLE, useSalve: true }, DT);
+    expect(state.player.salves).toBe(2);
+
+    state.player.hp = 50;
+    step(state, { ...IDLE, useSalve: true }, DT);
+    expect(state.player.salves).toBe(1);
+    expect(state.player.hp).toBe(85);
+    step(state, { ...IDLE, useSalve: true }, DT);
+    expect(state.player.hp).toBe(PLAYER.hp);
+  });
+});
+
+describe('score', () => {
+  it('sums treasure, kills and depth for a lost run', () => {
+    const state = arena();
+    state.stats = { treasure: 230, kills: 400 };
+    state.player.maxDepth = 1234.9;
+    state.outcome = 'dead';
+    expect(scoreBreakdown(state)).toEqual({
+      treasure: 230,
+      kills: 400,
+      depth: 1234,
+      boss: 0,
+      health: 0,
+      speed: 0,
+      total: 1864,
+    });
+  });
+
+  it('adds boss, health and speed bonuses on victory only', () => {
+    const state = arena();
+    state.stats = { treasure: 230, kills: 400 };
+    state.player.maxDepth = 2300;
+    state.player.hp = 40;
+    state.time = 200;
+    const lost = scoreBreakdown({ ...state, outcome: 'dragged' }).total;
+    state.outcome = 'victory';
+    const won = scoreBreakdown(state);
+    expect(won.boss).toBe(SCORE.boss);
+    expect(won.health).toBe(400);
+    expect(won.speed).toBe(2000);
+    expect(won.total).toBe(230 + 400 + 2300 + 5000 + 400 + 2000);
+    expect(won.total).toBeGreaterThan(lost);
+
+    state.time = 400;
+    expect(scoreBreakdown(state).speed).toBe(0);
+  });
+});
