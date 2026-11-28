@@ -83,6 +83,16 @@ describe('score store', () => {
     expect(scores.loadScores()).toEqual([entry('good', 50), entry('extra', 40)]);
   });
 
+  it('accepts the pearl and friend outcomes and drops the retired victory one', async () => {
+    const stored = [
+      { ...entry('pearl', 50), outcome: 'pearl' },
+      { ...entry('friend', 40), outcome: 'friend' },
+      { ...entry('old', 30), outcome: 'victory' },
+    ];
+    const scores = await load(fakeStorage({ [KEY]: JSON.stringify(stored) }));
+    expect(scores.loadScores().map((e) => e.name)).toEqual(['pearl', 'friend']);
+  });
+
   it('falls back to memory when storage is blocked or missing', async () => {
     const blocked = {
       getItem: () => {

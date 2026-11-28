@@ -22,6 +22,7 @@ const CONTROLS: [string, string][] = [
   ['SPACE', 'ATTACK'],
   ['E', 'CRAFT'],
   ['Q', 'USE SALVE'],
+  ['F', 'INTERACT'],
   ['P/ESC', 'PAUSE'],
   ['M', 'MUTE'],
 ];
