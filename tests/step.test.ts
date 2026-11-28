@@ -75,13 +75,14 @@ describe('oxygen', () => {
     state.player.oxygen = 0;
     run(state, IDLE, 1);
     expect(state.player.hp).toBeCloseTo(PLAYER.hp - PLAYER.suffocation, 5);
-    run(state, IDLE, 20);
+    for (let i = 0; i < 20 / DT && state.outcome === 'playing'; i++) step(state, IDLE, DT);
     expect(state.outcome).toBe('dead');
     expect(state.events.some((e) => e.type === 'defeat')).toBe(true);
 
     const time = state.time;
     step(state, IDLE, DT);
     expect(state.time).toBe(time);
+    expect(state.events).toEqual([]);
   });
 });
 

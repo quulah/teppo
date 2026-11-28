@@ -203,8 +203,8 @@ const STAGES: ((state: GameState, dt: number, input: Input) => void)[] = [
 ];
 
 export function step(state: GameState, input: Input, dt: number): void {
-  if (state.outcome !== 'playing') return;
   state.events = [];
+  if (state.outcome !== 'playing') return;
   state.time += dt;
   for (const stage of STAGES) {
     stage(state, dt, input);
