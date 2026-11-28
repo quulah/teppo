@@ -7,6 +7,8 @@ export type Screen =
   | { kind: 'playing' }
   | { kind: 'paused' }
   | { kind: 'crafting'; selection: number }
+  /** Key help drawn over `from`, which is restored untouched on close. */
+  | { kind: 'help'; from: Exclude<Screen, { kind: 'help' }> }
   | {
       kind: 'score';
       breakdown: ScoreBreakdown;

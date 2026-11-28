@@ -74,6 +74,19 @@ function onKey({ code, key }: KeyPress, now: number): void {
   const confirm = code === 'Enter' || code === 'Space';
   const pause = code === 'KeyP' || code === 'Escape';
 
+  if (screen.kind === 'help') {
+    if (code === 'KeyH' || code === 'Escape') {
+      screen = screen.from;
+      accumulator = 0;
+    }
+    return;
+  }
+  if (code === 'KeyH' && !typing && screen.kind !== 'score') {
+    screen = { kind: 'help', from: screen };
+    input.clearAttack();
+    return;
+  }
+
   switch (screen.kind) {
     case 'title':
       if (confirm) startRun();
