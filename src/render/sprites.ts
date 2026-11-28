@@ -335,3 +335,79 @@ export function cageFrames(): string[][] {
     return g.rows();
   });
 }
+
+export const SQUID_SIZE = { w: 22, h: 14 };
+
+/** Yellow eyes turn red while the squid is engaged. */
+export const SQUID_ALERT_SWAP = { y: 'r' };
+
+/** Tentacles lead. Two drift frames with swaying tentacles, then the jet frame: mantle contracted, tentacles bundled. */
+export function squidFrames(): string[][] {
+  return (['drift', 'drift', 'jet'] as const).map((pose, frame) => {
+    const g = new PixGrid(SQUID_SIZE.w, SQUID_SIZE.h);
+    const jet = pose === 'jet';
+    const cy = 6.5;
+    const half = jet ? 2.4 : 3.4;
+    const at = (points: [number, number][]) => points.map(([x, y]): [number, number] => [x + 1, y]);
+
+    for (let i = 0; i < 5; i++) {
+      const y = cy - 2 + i;
+      const wave = jet ? 0 : Math.round(Math.sin(frame * Math.PI + i * 1.3) * 1.5);
+      g.line(5, Math.round(y), jet ? 0 : 1, Math.round(y) + wave, i % 2 ? 'P' : 'p');
+    }
+    g.poly(
+      at([
+        [13, cy - 3],
+        [18, cy - 7],
+        [17, cy - 1],
+      ]),
+      'm',
+    );
+    g.poly(
+      at([
+        [13, cy + 3],
+        [18, cy + 7],
+        [17, cy + 1],
+      ]),
+      'm',
+    );
+    g.poly(
+      at([
+        [7, cy - half],
+        [12, cy - half - 0.4],
+        [19, cy],
+        [12, cy + half + 0.4],
+        [7, cy + half],
+      ]),
+      'P',
+    );
+    g.poly(
+      at([
+        [7, cy + 0.5],
+        [14, cy + 0.5],
+        [19, cy + 0.2],
+        [12, cy + half + 0.4],
+        [7, cy + half],
+      ]),
+      'p',
+    );
+    g.ellipse(9, cy, 3.2, 3.4, 'P');
+    for (const [x, y] of [
+      [11, cy - 1.5],
+      [14, cy - 0.5],
+      [13, cy + 1.5],
+      [16, cy],
+    ])
+      g.set(Math.round(x + 1), Math.round(y), 'M');
+    for (const y of [4, 7]) {
+      g.rect(7, y, 8, y + 1, 'y');
+      g.set(7, y + 1, 'x');
+    }
+    g.outline();
+    return g.rows().map((row) => [...row].reverse().join(''));
+  });
+}
+
+export const INK = ['..PPP..', '.PuuuP.', 'PuUUuuP', 'PuUuuuP', 'PuuuukP', '.PkkkP.', '..PPP..'];
+
+export const KNIFE = ['..kkkkk..', 'OOkWWWWWk', '..kkkkk..'];

@@ -6,8 +6,11 @@ import {
   ALERT_SWAP,
   BOLT,
   HARPOON,
+  INK,
+  KNIFE,
   NODES,
   SALVE,
+  SQUID_ALERT_SWAP,
   TEPPO_SWAPS,
   WARD,
   anglerGrid,
@@ -17,6 +20,7 @@ import {
   jellyfishFrames,
   pearlGrid,
   sharkGrid,
+  squidFrames,
   teppoGrid,
   turtleGrid,
 } from './sprites';
@@ -33,6 +37,8 @@ export interface Sprites {
   nodes: Record<Resource, Sprite>;
   enemies: Record<EnemyKind, { calm: Sprite[]; alert: Sprite[] }>;
   harpoon: Sprite;
+  knife: Sprite;
+  ink: Sprite;
   bolt: Sprite;
   salve: Sprite;
   ward: Sprite;
@@ -83,9 +89,9 @@ export function buildSprites(): Sprites {
   const nodes = {} as Record<Resource, Sprite>;
   for (const kind of Object.keys(NODES) as Resource[]) nodes[kind] = buildSprite(NODES[kind]);
 
-  const creature = (frames: string[][]) => ({
+  const creature = (frames: string[][], alert: Record<string, string> = ALERT_SWAP) => ({
     calm: frames.map((f) => buildSprite(f)),
-    alert: frames.map((f) => buildSprite(f, ALERT_SWAP)),
+    alert: frames.map((f) => buildSprite(f, alert)),
   });
   const turtle = turtleGrid();
 
@@ -98,9 +104,11 @@ export function buildSprites(): Sprites {
       turtle: creature([turtle]),
       shark: creature(fishFrames(sharkGrid(), 5)),
       anglerfish: creature(fishFrames(anglerGrid(), 3)),
-      squid: creature(jellyfishFrames()),
+      squid: creature(squidFrames(), SQUID_ALERT_SWAP),
     },
     harpoon: buildSprite(HARPOON),
+    knife: buildSprite(KNIFE),
+    ink: buildSprite(INK),
     bolt: buildSprite(BOLT),
     salve: buildSprite(SALVE),
     ward: buildSprite(WARD),

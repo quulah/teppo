@@ -2,11 +2,14 @@ import { PLAYER, TILE } from '../sim/config';
 import type { GameState, World } from '../sim/types';
 import { zoneBlend } from './depth';
 import { TEPPO_TIP, lairFloor, teppoFacing, teppoVisible } from './entities';
+import { INK_FX } from './ink';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
 import { DIVER_LAMP, LURE } from './sprites';
 import { HEIGHT, WIDTH, type View } from './view';
 
 const LIGHT_SIZE = 128;
+/** The diver's lamp and head lamp are always the first two lights. */
+const DIVER_LIGHTS = 2;
 const COLUMN = 4;
 const RAY_SPACING = 26;
 const RAY_SLANT = 0.4;
@@ -28,7 +31,8 @@ function radial(colour: string): HTMLCanvasElement {
 
 export interface Lighting {
   drawRays(ctx: CanvasRenderingContext2D, view: View, world: World): void;
-  drawDarkness(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  /** `ink` is the squid-ink strength, 0..1. */
+  drawDarkness(ctx: CanvasRenderingContext2D, view: View, state: GameState, ink: number): void;
 }
 
 export function createLighting(): Lighting {
@@ -106,7 +110,7 @@ export function createLighting(): Lighting {
       ctx.globalAlpha = 1;
     },
 
-    drawDarkness(ctx, view, state) {
+    drawDarkness(ctx, view, state, ink) {
       const { world, player } = state;
       const blend = zoneBlend(world, view.camY + HEIGHT / 2);
       const [r, g, b] = mixColour(AMBIENT[blend.from], AMBIENT[blend.to], blend.t);
@@ -116,6 +120,10 @@ export function createLighting(): Lighting {
       dk.clearRect(0, 0, WIDTH, HEIGHT);
       dk.fillStyle = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${alpha})`;
       dk.fillRect(0, 0, WIDTH, HEIGHT);
+      if (ink > 0) {
+        dk.fillStyle = `rgba(4, 2, 12, ${INK_FX.darkness * ink})`;
+        dk.fillRect(0, 0, WIDTH, HEIGHT);
+      }
       dk.globalCompositeOperation = 'destination-out';
 
       let count = 0;
@@ -135,11 +143,12 @@ export function createLighting(): Lighting {
 
       const flicker = 1 + 0.025 * Math.sin(view.time * 7) + 0.015 * Math.sin(view.time * 13);
       const lamp = player.upgrades.lamp ? PLAYER.lampLightRadius : PLAYER.lightRadius;
-      add(player.pos.x, player.pos.y, lamp * flicker, 1, '255, 233, 160', 0.14);
+      const reach = lamp * (1 - INK_FX.shrink * ink);
+      add(player.pos.x, player.pos.y, reach * flicker, 1, '255, 233, 160', 0.14);
       add(
         player.pos.x + player.facing * DIVER_LAMP.x,
         player.pos.y + DIVER_LAMP.y,
-        lamp * 0.35,
+        reach * 0.35,
         0.9,
         '255, 240, 190',
         0.35,
@@ -148,6 +157,8 @@ export function createLighting(): Lighting {
       for (const enemy of state.enemies) {
         if (enemy.kind === 'jellyfish')
           add(enemy.pos.x, enemy.pos.y, 34, 0.85, '229, 140, 255', 0.3);
+        else if (enemy.kind === 'squid')
+          add(enemy.pos.x, enemy.pos.y, 26, 0.6, '200, 80, 230', 0.22);
         else if (enemy.kind === 'anglerfish')
           add(
             enemy.pos.x + enemy.facing * LURE.x,
@@ -164,6 +175,7 @@ export function createLighting(): Lighting {
         add(pocket.pos.x, pocket.pos.y, pocket.radius * 1.8, 0.35, '191, 233, 255', 0.12);
       for (const shot of state.projectiles)
         if (shot.from === 'teppo') add(shot.pos.x, shot.pos.y, 26, 0.9, '255, 79, 216', 0.4);
+        else if (shot.from === 'enemy') add(shot.pos.x, shot.pos.y, 16, 0.6, '155, 79, 201', 0.3);
         else add(shot.pos.x, shot.pos.y, 12, 0.5, '255, 255, 255', 0.15);
       if (teppoVisible(state, view)) {
         const glow = state.teppo.phase === 2 ? '255, 79, 216' : '95, 224, 208';
@@ -189,9 +201,10 @@ export function createLighting(): Lighting {
       }
       add(cage.pos.x, lairFloor(cage.pos) - 12, 40 * open, 1, '255, 190, 110', 0.45);
 
+      const others = 1 - INK_FX.dimOthers * ink;
       for (let i = 0; i < count; i++) {
         const light = lights[i];
-        dk.globalAlpha = light.a;
+        dk.globalAlpha = i < DIVER_LIGHTS ? light.a : light.a * others;
         dk.drawImage(hole, light.x - light.r, light.y - light.r, light.r * 2, light.r * 2);
       }
       dk.globalAlpha = 1;
@@ -200,7 +213,7 @@ export function createLighting(): Lighting {
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < count; i++) {
         const light = lights[i];
-        ctx.globalAlpha = light.g;
+        ctx.globalAlpha = i < DIVER_LIGHTS ? light.g : light.g * others;
         const size = light.r * 1.4;
         ctx.drawImage(glowSprite(light.glow), light.x - size, light.y - size, size * 2, size * 2);
       }

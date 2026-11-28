@@ -7,6 +7,7 @@ import { createFont } from './font';
 import { drawGateDark, drawGateHint } from './gate';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
+import { createInkTracker, createInkWisps } from './ink';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
 import { drawPlants } from './plants';
@@ -37,7 +38,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const hud = createHud(font, sprites);
   const screens = createScreens(font, sprites);
   const retreat = createRetreatTracker();
+  const inkTracker = createInkTracker();
+  const inkWisps = createInkWisps();
   const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
+  let ink = 0;
   let lastTime = performance.now() / 1000;
 
   function placeCamera(state: GameState): void {
@@ -87,8 +91,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     particles.draw(ctx, view);
 
     ctx.imageSmoothingEnabled = true;
-    lighting.drawDarkness(ctx, view, state);
+    lighting.drawDarkness(ctx, view, state, ink);
     ctx.imageSmoothingEnabled = false;
+    inkWisps.draw(ctx, view.time, ink);
     drawGateDark(ctx, view, state);
     entities.drawPearl(ctx, view, state);
     entities.drawDiver(ctx, view, state);
@@ -113,6 +118,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       lastTime = now;
       view.time = now;
       view.retreat = retreat.update(state, dt);
+      ink = inkTracker.update(state, dt);
       ctx.imageSmoothingEnabled = false;
 
       placeCamera(state);

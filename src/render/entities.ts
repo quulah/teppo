@@ -8,6 +8,8 @@ import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
 const KICK_SPEED = 8;
+const INK_WAKE = '#7a3fb0';
+const WAKE_DOTS = 3;
 
 /** Trident tip relative to Teppo's centre when he faces right. */
 export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
@@ -81,7 +83,11 @@ export function createEntities(sprites: Sprites): Entities {
       state.enemies.forEach((enemy, i) => {
         const set = sprites.enemies[enemy.kind];
         const frames = enemy.hostile ? set.alert : set.calm;
-        const frame = frames[Math.floor(view.time * 5 + i) % frames.length];
+        const squid = enemy.kind === 'squid';
+        const frame =
+          squid && enemy.flee > 0
+            ? frames[frames.length - 1]
+            : frames[Math.floor(view.time * 5 + i) % (squid ? frames.length - 1 : frames.length)];
         const stunned = enemy.stun > 0 && Math.floor(view.time * 20) % 2 === 0;
         if (stunned) ctx.globalAlpha = 0.5;
         drawSprite(ctx, frame, enemy.pos.x - view.camX, enemy.pos.y - view.camY, enemy.facing);
@@ -142,8 +148,24 @@ export function createEntities(sprites: Sprites): Entities {
       for (const shot of state.projectiles) {
         const x = shot.pos.x + shot.vel.x * alpha * STEP - view.camX;
         const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
-        if (shot.from !== 'player') drawSprite(ctx, sprites.bolt, x, y, 1);
-        else drawSprite(ctx, sprites.harpoon, x, y, shot.vel.x);
+        if (shot.from === 'player') drawSprite(ctx, sprites.harpoon, x, y, shot.vel.x);
+        else if (shot.from === 'teppo') drawSprite(ctx, sprites.bolt, x, y, 1);
+        else {
+          const speed = Math.hypot(shot.vel.x, shot.vel.y) || 1;
+          ctx.fillStyle = INK_WAKE;
+          for (let n = 1; n <= WAKE_DOTS; n++) {
+            ctx.globalAlpha = 0.7 - n * 0.2;
+            const wobble = Math.sin(view.time * 14 + n * 2) * 1.2;
+            ctx.fillRect(
+              Math.round(x - (shot.vel.x / speed) * n * 4 - (shot.vel.y / speed) * wobble),
+              Math.round(y - (shot.vel.y / speed) * n * 4 + (shot.vel.x / speed) * wobble),
+              n < 3 ? 2 : 1,
+              n < 3 ? 2 : 1,
+            );
+          }
+          ctx.globalAlpha = 1;
+          drawSprite(ctx, sprites.ink, x, y, 1);
+        }
       }
     },
   };
