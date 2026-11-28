@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, easeAngle, pickStep, rotateGrid, rotatedSize, rotatedVariants } from '../src/render/rotate';
+import {
+  clamp,
+  easeAngle,
+  pickStep,
+  rotateGrid,
+  rotatedSize,
+  rotatedVariants,
+} from '../src/render/rotate';
 
 const SRC = ['ab....', 'cdef..', '.gh...', '....ij'];
 
@@ -23,7 +30,8 @@ describe('rotateGrid', () => {
     const offset = (out.length - 6) / 2;
     const origin = cells(SRC);
     const moved = cells(out);
-    for (const [c, [x, y]] of origin) expect(moved.get(c)).toEqual([x + offset, y + (out.length - 4) / 2]);
+    for (const [c, [x, y]] of origin)
+      expect(moved.get(c)).toEqual([x + offset, y + (out.length - 4) / 2]);
   });
 
   it('maps cells exactly at 90 degrees clockwise', () => {

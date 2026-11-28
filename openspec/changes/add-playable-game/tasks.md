@@ -79,6 +79,6 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 ## 9. Third playtest (9a sim and 9b render in parallel; 9c after both)
 
 - [ ] 9a.1 Ink as expanding clouds (state list of clouds; hit once per cloud; jet leaves a cloud); shark territory and return home; shark timings eased per design.md; tests
-- [ ] 9b.1 Rotated sprite variants (nearest-neighbour, pixel-crisp): diver in a horizontal swimming pose that pitches with direction (head-first dives) with kick animation; squid mantle-first with pulse and trailing tentacles, vertical idle; harpoons along flight; sharks tilt
+- [x] 9b.1 Rotated sprite variants (nearest-neighbour, pixel-crisp): diver in a horizontal swimming pose that pitches with direction (head-first dives) with kick animation; squid mantle-first with pulse and trailing tentacles, vertical idle; harpoons along flight; sharks tilt
 - [ ] 9c.1 Ink cloud visuals (billowing black puffs, purple edge) and a gush sound
 - [ ] 9.4 Merge, lint, test, build, e2e, review screenshots

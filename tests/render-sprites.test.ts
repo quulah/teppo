@@ -13,7 +13,9 @@ import {
   WARD,
   anglerGrid,
   diverFrames,
+  diverLamp,
   sharkGrid,
+  spearGrid,
   teppoGrid,
   turtleGrid,
 } from '../src/render/sprites';
@@ -21,6 +23,8 @@ import {
 const grids: Record<string, string[]> = {
   'diver kick 0': diverFrames()[0],
   'diver kick 1': diverFrames()[1],
+  'diver kick 2': diverFrames()[2],
+  spear: spearGrid(),
   jellyfish: JELLYFISH,
   harpoon: HARPOON,
   bolt: BOLT,
@@ -42,8 +46,8 @@ describe('sprite grids', () => {
 
   it('has the documented sizes', () => {
     expect([grids['diver kick 0'][0].length, grids['diver kick 0'].length]).toEqual([
-      DIVER_SIZE,
-      DIVER_SIZE,
+      DIVER_SIZE.w,
+      DIVER_SIZE.h,
     ]);
     expect([grids.shark[0].length, grids.shark.length]).toEqual([24, 12]);
     expect([grids.teppo[0].length, grids.teppo.length]).toEqual([TEPPO_SIZE.w, TEPPO_SIZE.h]);
@@ -61,6 +65,17 @@ describe('PixGrid', () => {
     g.set(1, 1, 'w');
     g.outline();
     expect(g.rows()).toEqual(['.k.', 'kwk', '.k.']);
+  });
+});
+
+describe('diverLamp', () => {
+  it('follows the head through pitch and mirroring', () => {
+    expect(diverLamp(1, 0)).toEqual({ x: 6, y: -1 });
+    expect(diverLamp(-1, 0).x).toBe(-6);
+    const down = diverLamp(1, Math.PI / 2);
+    expect(down.x).toBeCloseTo(1);
+    expect(down.y).toBeCloseTo(6);
+    expect(diverLamp(-1, Math.PI / 2).x).toBeCloseTo(-1);
   });
 });
 

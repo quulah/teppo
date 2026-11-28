@@ -32,7 +32,13 @@ describe('deep gate', () => {
   });
 
   it('draws black below the gate only without the lamp', () => {
-    const view = { camX: 0, camY: WORLD.gateDepth - HEIGHT / 2, time: 0, retreat: 0 };
+    const view = {
+      camX: 0,
+      camY: WORLD.gateDepth - HEIGHT / 2,
+      time: 0,
+      retreat: 0,
+      diverPitch: 0,
+    };
     const dark = stubContext();
     drawGateDark(dark.ctx, view, at(WORLD.gateDepth, false));
     expect(dark.calls).toContain(`fillRect:0,${HEIGHT / 2},320,${HEIGHT / 2}`);

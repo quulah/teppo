@@ -45,7 +45,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const inkTracker = createInkTracker();
   const inkWisps = createInkWisps();
   const craftNotice = createCraftNotice();
-  const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
+  const view: View = { camX: 0, camY: 0, time: 0, retreat: 0, diverPitch: 0 };
   let ink = 0;
   /** Scene captured when help opens; help redraws over it so nothing animates behind the panel. */
   let frozen: HTMLCanvasElement | null = null;
@@ -98,6 +98,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     particles.drawMotes(ctx, view);
     particles.draw(ctx, view);
 
+    entities.trackDiver(view, state);
     ctx.imageSmoothingEnabled = true;
     lighting.drawDarkness(ctx, view, state, ink);
     ctx.imageSmoothingEnabled = false;

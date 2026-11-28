@@ -51,6 +51,12 @@ export function pickStep(angle: number, steps: number): number {
   return (((Math.round((turns - Math.floor(turns)) * steps) % steps) + steps) % steps) | 0;
 }
 
+/** The angle, in (-PI, PI], that `pickStep` would draw. */
+export function snapAngle(angle: number, steps: number): number {
+  const step = pickStep(angle, steps);
+  return step > steps / 2 ? ((step - steps) * TAU) / steps : (step * TAU) / steps;
+}
+
 /** Moves `current` toward `target` by the shortest way, exponentially at `rate` per second. */
 export function easeAngle(current: number, target: number, rate: number, dt: number): number {
   let diff = (target - current) % TAU;

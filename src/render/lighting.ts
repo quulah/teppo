@@ -4,7 +4,7 @@ import { zoneBlend } from './depth';
 import { TEPPO_TIP, lairFloor, teppoFacing, teppoVisible } from './entities';
 import { INK_FX } from './ink';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
-import { DIVER_LAMP, LURE } from './sprites';
+import { LURE, diverLamp } from './sprites';
 import { HEIGHT, WIDTH, type View } from './view';
 
 const LIGHT_SIZE = 128;
@@ -145,14 +145,8 @@ export function createLighting(): Lighting {
       const lamp = player.upgrades.lamp ? PLAYER.lampLightRadius : PLAYER.lightRadius;
       const reach = lamp * (1 - INK_FX.shrink * ink);
       add(player.pos.x, player.pos.y, reach * flicker, 1, '255, 233, 160', 0.14);
-      add(
-        player.pos.x + player.facing * DIVER_LAMP.x,
-        player.pos.y + DIVER_LAMP.y,
-        reach * 0.35,
-        0.9,
-        '255, 240, 190',
-        0.35,
-      );
+      const head = diverLamp(player.facing, view.diverPitch);
+      add(player.pos.x + head.x, player.pos.y + head.y, reach * 0.35, 0.9, '255, 240, 190', 0.35);
 
       for (const enemy of state.enemies) {
         if (enemy.kind === 'jellyfish')

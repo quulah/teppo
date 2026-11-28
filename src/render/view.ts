@@ -9,4 +9,6 @@ export interface View {
   time: number;
   /** Teppo's fade-out after his retreat, 0 (not started) to 1 (invisible). */
   retreat: number;
+  /** Drawn pitch of the diver, radians clockwise for a right-facing sprite; the lamp follows it. */
+  diverPitch: number;
 }

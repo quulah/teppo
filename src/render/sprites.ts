@@ -1,41 +1,48 @@
 import { PixGrid, sway } from './pixgrid';
 
 /** Sprite grids face right; the rasteriser mirrors them for left. Characters index PALETTE. */
-export const DIVER_SIZE = 14;
+export const DIVER_SIZE = { w: 16, h: 10 };
 
-/** Two kick frames, swimming right. */
+export const DIVER_KICK_FRAMES = 3;
+
+/** Swimming right, head on the right, tank on the back (top). Flippers sweep up, level, down. Outlined after rotation. */
 export function diverFrames(): string[][] {
-  return [0, 1].map((kick) => {
-    const g = new PixGrid(DIVER_SIZE, DIVER_SIZE);
-    g.rect(3, 6, 4, 10, 'y');
-    g.rect(3, 6, 3, 10, 'Y');
-    g.set(4, 5, 'o');
-    g.rect(5, 6, 9, 9, 'u');
-    g.rect(9, 6, 9, 9, 'U');
-    g.line(8, 7, 11, 9 - kick, 'u');
-    g.set(11, 9 - kick, 's');
-    g.ellipse(7.5, 3, 3, 2.8, 'u');
-    g.rect(7, 1, 9, 1, 'U');
-    g.rect(8, 2, 10, 4, 'W');
-    g.rect(9, 2, 10, 3, 'c');
-    if (kick) {
-      g.rect(6, 10, 6, 11, 'u');
-      g.rect(8, 10, 8, 11, 'u');
-      g.rect(4, 12, 6, 12, 'B');
-      g.rect(8, 12, 10, 12, 'B');
-    } else {
-      g.line(6, 10, 4, 11, 'u');
-      g.line(8, 10, 10, 11, 'u');
-      g.rect(2, 12, 4, 12, 'B');
-      g.rect(10, 11, 12, 12, 'B');
-    }
-    g.outline();
+  return Array.from({ length: DIVER_KICK_FRAMES }, (_, kick) => {
+    const g = new PixGrid(DIVER_SIZE.w, DIVER_SIZE.h);
+    const sweep = kick - 1;
+    const tip = 5 + sweep * 2;
+    g.line(4, 5, 2, tip, 'U');
+    g.line(4, 6, 2, tip + 1, 'u');
+    g.rect(0, tip - 1, 2, tip + 1, 'o');
+    g.rect(0, tip - 1, 1, tip - 1, 'y');
+    g.rect(3, 3, 10, 6, 'u');
+    g.rect(4, 6, 10, 6, 'U');
+    g.rect(5, 1, 8, 2, 'y');
+    g.rect(5, 1, 8, 1, 'Y');
+    g.set(9, 2, 'o');
+    g.set(4, 2, 'n');
+    g.line(9, 6, 13, 8, 'u');
+    g.set(14, 8, 's');
+    g.ellipse(12.5, 4.5, 2.6, 2.6, 'u');
+    g.rect(13, 3, 15, 5, 'W');
+    g.rect(14, 3, 15, 4, 'c');
+    g.rect(11, 2, 12, 2, 'U');
     return g.rows();
   });
 }
 
-/** Lamp pixel relative to the diver sprite centre. */
+/** Lamp pixel relative to the diver sprite centre, swimming right and level. */
 export const DIVER_LAMP = { x: 6, y: -1 };
+
+/** Lamp offset from the diver's centre once pitched clockwise by `pitch` and mirrored for `facing`. */
+export function diverLamp(facing: number, pitch: number): { x: number; y: number } {
+  const cos = Math.cos(pitch);
+  const sin = Math.sin(pitch);
+  return {
+    x: facing * (DIVER_LAMP.x * cos - DIVER_LAMP.y * sin),
+    y: DIVER_LAMP.x * sin + DIVER_LAMP.y * cos,
+  };
+}
 
 export const NODES: Record<string, string[]> = {
   shell: ['..kkk..', '.kssSk.', 'kssSssk', 'ksSsSsk', 'kssSssk', '.kSSSk.', '..kkk..'],
@@ -60,7 +67,29 @@ export const JELLYFISH = [
   '.p.p.p.p.p.p',
 ];
 
+/** HUD icon; the projectile is SPEAR. */
 export const HARPOON = ['.....nn..', 'kWWWWWWnn', '.....nn..'];
+
+/** Pointing right, outlined after rotation. The tip carries a glint. */
+export function spearGrid(): string[] {
+  const g = new PixGrid(13, 5);
+  g.line(0, 2, 9, 2, 'W');
+  g.set(0, 1, 'O');
+  g.set(0, 3, 'O');
+  g.set(1, 1, 'O');
+  g.set(1, 3, 'O');
+  g.poly(
+    [
+      [8, 0],
+      [8, 5],
+      [13, 2.5],
+    ],
+    'n',
+  );
+  g.set(10, 2, 'w');
+  g.set(11, 2, 'w');
+  return g.rows();
+}
 
 export const BOLT = ['..kkk..', '.kmMmk.', 'kmMWMmk', 'kMWWWMk', 'kmMWMmk', '.kmMmk.', '..kkk..'];
 
@@ -107,7 +136,8 @@ export function turtleGrid(): string[] {
   return g.rows();
 }
 
-export function sharkGrid(): string[] {
+/** `outlined: false` leaves the outline to the rotation step. */
+export function sharkGrid(outlined = true): string[] {
   const g = new PixGrid(24, 12);
   g.poly(
     [
@@ -155,7 +185,7 @@ export function sharkGrid(): string[] {
   g.set(15, 4, 'D');
   g.set(15, 6, 'D');
   g.set(21, 7, 'w');
-  g.outline();
+  if (outlined) g.outline();
   return g.rows();
 }
 
@@ -336,75 +366,85 @@ export function cageFrames(): string[][] {
   });
 }
 
-export const SQUID_SIZE = { w: 22, h: 14 };
+export const SQUID_SIZE = { w: 26, h: 16 };
 
 /** Yellow eyes turn red while the squid is engaged. */
 export const SQUID_ALERT_SWAP = { y: 'r' };
 
-/** Tentacles lead. Two drift frames with swaying tentacles, then the jet frame: mantle contracted, tentacles bundled. */
-export function squidFrames(): string[][] {
-  return (['drift', 'drift', 'jet'] as const).map((pose, frame) => {
-    const g = new PixGrid(SQUID_SIZE.w, SQUID_SIZE.h);
-    const jet = pose === 'jet';
-    const cy = 6.5;
-    const half = jet ? 2.4 : 3.4;
-    const at = (points: [number, number][]) => points.map(([x, y]): [number, number] => [x + 1, y]);
+/** Frames 0-3 are the jet pulse (relaxed, contracting, contracted, expanding); frames 4-5 are the idle tentacle wave. */
+export const SQUID_JET_FRAMES = 4;
+export const SQUID_IDLE_FRAMES = 2;
 
-    for (let i = 0; i < 5; i++) {
-      const y = cy - 2 + i;
-      const wave = jet ? 0 : Math.round(Math.sin(frame * Math.PI + i * 1.3) * 1.5);
-      g.line(5, Math.round(y), jet ? 0 : 1, Math.round(y) + wave, i % 2 ? 'P' : 'p');
+/** Mantle tip points right, tentacles trail left. Outlined after rotation. */
+export function squidFrames(): string[][] {
+  const contraction = [0, 0.5, 1, 0.5];
+  const frames: { squeeze: number; wave: number; phase: number }[] = [
+    ...contraction.map((squeeze) => ({ squeeze, wave: 0.6, phase: 0 })),
+    { squeeze: 0, wave: 2, phase: 0 },
+    { squeeze: 0, wave: 2, phase: Math.PI },
+  ];
+  return frames.map(({ squeeze, wave, phase }) => {
+    const g = new PixGrid(SQUID_SIZE.w, SQUID_SIZE.h);
+    const cy = SQUID_SIZE.h / 2;
+    const half = 3.6 - 1.4 * squeeze;
+    const fin = 4 - 2.5 * squeeze;
+    const tail = (row: number, reach: number, colour: string): number => {
+      let y = row;
+      for (let x = reach; x <= 9; x++) {
+        y = row + Math.round(wave * Math.sin(phase + x * 0.7 + row) * ((9 - x) / 8));
+        g.set(x, y, colour);
+      }
+      return y;
+    };
+
+    for (const row of [4, 5, 10, 11]) tail(row, 4 + (row % 2), row % 2 ? 'p' : 'P');
+    for (const row of [6, 9]) {
+      const end = tail(row, 1, 'p');
+      g.rect(0, end, 1, end + 1, 'm');
+    }
+    for (const side of [-1, 1]) {
+      g.poly(
+        [
+          [16, cy + side * (half - 0.5)],
+          [23, cy + side * (half + fin)],
+          [22.5, cy + side * 1],
+        ],
+        'm',
+      );
     }
     g.poly(
-      at([
-        [13, cy - 3],
-        [18, cy - 7],
-        [17, cy - 1],
-      ]),
-      'm',
-    );
-    g.poly(
-      at([
-        [13, cy + 3],
-        [18, cy + 7],
-        [17, cy + 1],
-      ]),
-      'm',
-    );
-    g.poly(
-      at([
-        [7, cy - half],
-        [12, cy - half - 0.4],
-        [19, cy],
-        [12, cy + half + 0.4],
-        [7, cy + half],
-      ]),
+      [
+        [11, cy - half],
+        [16, cy - half - 0.5],
+        [25.5, cy],
+        [16, cy + half + 0.5],
+        [11, cy + half],
+      ],
       'P',
     );
     g.poly(
-      at([
-        [7, cy + 0.5],
-        [14, cy + 0.5],
-        [19, cy + 0.2],
-        [12, cy + half + 0.4],
-        [7, cy + half],
-      ]),
+      [
+        [11.5, cy - half + 1.2],
+        [16, cy - half + 0.7],
+        [23, cy],
+        [16, cy + half - 0.7],
+        [11.5, cy + half - 1.2],
+      ],
       'p',
     );
-    g.ellipse(9, cy, 3.2, 3.4, 'P');
+    g.ellipse(9.5, cy, 3, 3.6, 'P');
     for (const [x, y] of [
-      [11, cy - 1.5],
-      [14, cy - 0.5],
-      [13, cy + 1.5],
-      [16, cy],
+      [13, cy - 1.5],
+      [16, cy + 1],
+      [19, cy - 0.5],
+      [14, cy + 1.8],
     ])
-      g.set(Math.round(x + 1), Math.round(y), 'M');
-    for (const y of [4, 7]) {
-      g.rect(7, y, 8, y + 1, 'y');
-      g.set(7, y + 1, 'x');
+      g.set(Math.round(x), Math.round(y), 'M');
+    for (const row of [4, 10]) {
+      g.rect(8, row, 10, row + 1, 'y');
+      g.set(10, row + (row < cy ? 1 : 0), 'x');
     }
-    g.outline();
-    return g.rows().map((row) => [...row].reverse().join(''));
+    return g.rows();
   });
 }
 
