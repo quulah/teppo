@@ -82,6 +82,7 @@ describe('minor threats', () => {
     const turtle = spawnEnemy('turtle', { x: x + 100, y });
     state.enemies = [turtle];
     state.player.upgrades.harpoon = true;
+    state.player.ammo = 1;
     for (let i = 0; i < 30; i++) step(state, { ...IDLE, attack: i === 0 }, DT);
     expect(turtle.hp).toBeLessThan(40);
     expect(turtle.hostile).toBe(true);
@@ -483,6 +484,7 @@ describe('minor threats', () => {
     it('jets away when hit and when the diver comes close', () => {
       const { state, squid } = squidAt(80);
       state.player.upgrades.harpoon = true;
+      state.player.ammo = 1;
       state.player.facing = 1;
       squid.timer = 99;
       for (let i = 0; i < 60 && squid.hp === ENEMIES.squid.hp; i++)
@@ -519,6 +521,7 @@ describe('minor threats', () => {
       const { state, squid } = squidAt(80);
       squid.timer = 99;
       state.player.upgrades.harpoon = true;
+      state.player.ammo = 1;
       for (let i = 0; i < 20; i++) step(state, { ...IDLE, attack: i === 0 }, DT);
       expect(squid.hp).toBeLessThan(ENEMIES.squid.hp);
       expect(state.inkClouds).toHaveLength(1);

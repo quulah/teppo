@@ -1,4 +1,4 @@
-import { RECIPE_COSTS, TANK_BONUS, WARD_CHARGES } from './config';
+import { AMMO, RECIPE_COSTS, TANK_BONUS, WARD_CHARGES } from './config';
 import type { GameState, RecipeId, Resource } from './types';
 
 /** `usage` is the craft-ready notice and menu hint. */
@@ -34,14 +34,22 @@ export const RECIPES: { id: RecipeId; name: string; effect: string; usage: strin
     effect: 'Heals when used (Q)',
     usage: 'SALVE READY - PRESS Q TO USE',
   },
+  {
+    id: 'bolts',
+    name: 'Harpoon bolts',
+    effect: 'X5 BOLTS FOR THE HARPOON',
+    usage: 'BOLTS READY - 5 MORE FOR THE HARPOON',
+  },
 ];
 
 export function isOwned(state: GameState, id: RecipeId): boolean {
-  return id !== 'salve' && state.player.upgrades[id];
+  return id !== 'salve' && id !== 'bolts' && state.player.upgrades[id];
 }
 
 export function canCraft(state: GameState, id: RecipeId): boolean {
   if (isOwned(state, id)) return false;
+  if (id === 'bolts' && (!state.player.upgrades.harpoon || state.player.ammo >= AMMO.cap))
+    return false;
   const costs = Object.entries(RECIPE_COSTS[id]) as [Resource, number][];
   return costs.every(([resource, amount]) => state.player.inventory[resource] >= amount);
 }
@@ -52,7 +60,9 @@ export function craft(state: GameState, id: RecipeId): boolean {
   for (const [resource, amount] of Object.entries(RECIPE_COSTS[id]) as [Resource, number][])
     p.inventory[resource] -= amount;
   if (id === 'salve') p.salves++;
+  else if (id === 'bolts') p.ammo = Math.min(AMMO.cap, p.ammo + AMMO.bolts);
   else p.upgrades[id] = true;
+  if (id === 'harpoon') p.ammo += AMMO.gunStart;
   if (id === 'tank') {
     p.oxygenMax += TANK_BONUS;
     p.oxygen = p.oxygenMax;

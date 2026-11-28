@@ -1,4 +1,4 @@
-import { PLAYER, TANK_BONUS, TILE, WARD_CHARGES, WORLD } from './config';
+import { AMMO, PLAYER, TANK_BONUS, TILE, WARD_CHARGES, WORLD } from './config';
 import { reachable, tileSolid } from './world';
 import type { GameState, Resource, Upgrade, Vec, World } from './types';
 
@@ -29,6 +29,7 @@ export function applyCheat(state: GameState): void {
     p.upgrades[id] = true;
   }
   p.wardCharges = WARD_CHARGES;
+  p.ammo = AMMO.cap;
   p.salves = Math.max(p.salves, MIN_SALVES);
   for (const resource of Object.keys(p.inventory) as Resource[])
     p.inventory[resource] = Math.max(p.inventory[resource], MIN_RESOURCE);

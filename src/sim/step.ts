@@ -43,6 +43,7 @@ export function createGame(seed: number): GameState {
       upgrades: { harpoon: false, armour: false, tank: false, lamp: false, ward: false },
       salves: PLAYER.startSalves,
       wardCharges: 0,
+      ammo: 0,
       invulnerable: 0,
       attackCooldown: 0,
       inked: 0,
@@ -122,7 +123,8 @@ function act(state: GameState, _dt: number, input: Input): void {
   }
   if (!input.attack || p.attackCooldown > 0) return;
 
-  if (p.upgrades.harpoon && !state.teppo.tether) {
+  if (p.upgrades.harpoon && p.ammo > 0 && !state.teppo.tether) {
+    p.ammo--;
     p.attackCooldown = HARPOON.cooldown;
     state.projectiles.push({
       from: 'player',

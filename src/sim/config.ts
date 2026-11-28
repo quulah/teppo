@@ -86,6 +86,7 @@ export const ARMOUR_FACTOR = 0.6;
 export const TANK_BONUS = 60;
 export const WARD_CHARGES = 3;
 export const SALVE_HEAL = 35;
+export const AMMO = { gunStart: 6, bolts: 5, cap: 30 };
 
 export const RECIPE_COSTS: Record<RecipeId, Partial<Record<Resource, number>>> = {
   harpoon: { stone: 2, kelp: 1 },
@@ -94,6 +95,7 @@ export const RECIPE_COSTS: Record<RecipeId, Partial<Record<Resource, number>>> =
   lamp: { scrap: 2, pearl: 1 },
   ward: { pearl: 3, stone: 2 },
   salve: { kelp: 2 },
+  bolts: { stone: 1, kelp: 1 },
 };
 
 export const TREASURE: Record<Resource, number> = {

@@ -149,6 +149,7 @@ describe('attack', () => {
     shark.stun = 10;
     state.enemies = [shark];
     state.player.upgrades.harpoon = true;
+    state.player.ammo = 1;
     step(state, { ...IDLE, attack: true }, DT);
     expect(state.projectiles).toHaveLength(1);
     run(state, IDLE, 1);
@@ -156,10 +157,46 @@ describe('attack', () => {
     expect(state.projectiles).toEqual([]);
   });
 
+  describe('harpoon ammunition', () => {
+    function armed(ammo: number) {
+      const state = arena();
+      state.player.upgrades.harpoon = true;
+      state.player.ammo = ammo;
+      return state;
+    }
+
+    it('costs a bolt per shot', () => {
+      const state = armed(2);
+      step(state, { ...IDLE, attack: true }, DT);
+      expect(state.player.ammo).toBe(1);
+      expect(state.events).toContainEqual(
+        expect.objectContaining({ type: 'attack', weapon: 'harpoon' }),
+      );
+    });
+
+    it('falls back to the knife when empty', () => {
+      const state = armed(1);
+      step(state, { ...IDLE, attack: true }, DT);
+      expect(state.player.ammo).toBe(0);
+      expect(state.projectiles).toHaveLength(1);
+      run(state, IDLE, HARPOON.cooldown + 0.1);
+      step(state, { ...IDLE, attack: true }, DT);
+      expect(state.events).toContainEqual(
+        expect.objectContaining({ type: 'attack', weapon: 'knife' }),
+      );
+      expect(state.player.ammo).toBe(0);
+    });
+
+    it('starts the game empty', () => {
+      expect(createGame(1).player.ammo).toBe(0);
+    });
+  });
+
   describe('harpoon aim', () => {
     function armed() {
       const state = arena();
       state.player.upgrades.harpoon = true;
+      state.player.ammo = 5;
       return state;
     }
 

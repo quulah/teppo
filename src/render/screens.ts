@@ -120,7 +120,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
       panel(ctx, 16, 14, 288, 152, 0.92);
       font.draw(ctx, 'CRAFTING', 24, 20, UI.highlight, 2);
       RECIPES.forEach((recipe, i) => {
-        const y = 40 + i * 17;
+        const y = 40 + i * 14;
         const owned = isOwned(state, recipe.id);
         const ready = canCraft(state, recipe.id);
         if (i === selection) {

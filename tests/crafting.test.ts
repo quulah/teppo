@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, RECIPE_COSTS, SCORE } from '../src/sim/config';
-import { RECIPES, canCraft, craft } from '../src/sim/crafting';
+import { AMMO, PLAYER, RECIPE_COSTS, SCORE } from '../src/sim/config';
+import { RECIPES, canCraft, craft, isOwned } from '../src/sim/crafting';
 import { scoreBreakdown } from '../src/sim/score';
 import { step } from '../src/sim/step';
 import type { GameState, RecipeId } from '../src/sim/types';
@@ -13,7 +13,7 @@ function afford(state: GameState, id: RecipeId): void {
 const EMPTY = { shell: 0, stone: 0, kelp: 0, scrap: 0, pearl: 0 };
 
 describe('crafting', () => {
-  it('lists the six recipes', () => {
+  it('lists the seven recipes', () => {
     expect(RECIPES.map((r) => r.id)).toEqual([
       'harpoon',
       'armour',
@@ -21,6 +21,7 @@ describe('crafting', () => {
       'lamp',
       'ward',
       'salve',
+      'bolts',
     ]);
   });
 
@@ -67,6 +68,7 @@ describe('crafting', () => {
       lamp: { scrap: 2, pearl: 1 },
       ward: { pearl: 3, stone: 2 },
       salve: { kelp: 2 },
+      bolts: { stone: 1, kelp: 1 },
     });
   });
 
@@ -92,6 +94,66 @@ describe('crafting', () => {
     craft(state, 'harpoon');
     step(state, { ...IDLE, attack: true }, DT);
     expect(state.projectiles).toHaveLength(1);
+  });
+
+  describe('harpoon bolts', () => {
+    function gunned() {
+      const state = arena();
+      afford(state, 'harpoon');
+      craft(state, 'harpoon');
+      state.player.inventory = { ...EMPTY };
+      return state;
+    }
+
+    it('come with the gun', () => {
+      expect(gunned().player.ammo).toBe(AMMO.gunStart);
+    });
+
+    it('cannot be crafted without the gun', () => {
+      const state = arena();
+      afford(state, 'bolts');
+      expect(canCraft(state, 'bolts')).toBe(false);
+      expect(craft(state, 'bolts')).toBe(false);
+      expect(state.player.ammo).toBe(0);
+    });
+
+    it('are crafted repeatedly, five at a time', () => {
+      const state = gunned();
+      for (let n = 1; n <= 2; n++) {
+        afford(state, 'bolts');
+        expect(canCraft(state, 'bolts')).toBe(true);
+        expect(craft(state, 'bolts')).toBe(true);
+        expect(state.player.ammo).toBe(AMMO.gunStart + n * AMMO.bolts);
+        expect(state.player.inventory).toEqual(EMPTY);
+      }
+      expect(state.events).toContainEqual({ type: 'craft', recipe: 'bolts' });
+    });
+
+    it('stop at the cap', () => {
+      const state = gunned();
+      state.player.ammo = AMMO.cap - 2;
+      afford(state, 'bolts');
+      expect(craft(state, 'bolts')).toBe(true);
+      expect(state.player.ammo).toBe(AMMO.cap);
+      afford(state, 'bolts');
+      expect(canCraft(state, 'bolts')).toBe(false);
+      expect(craft(state, 'bolts')).toBe(false);
+      expect(state.player.inventory).not.toEqual(EMPTY);
+    });
+
+    it('are never owned', () => {
+      const state = gunned();
+      expect(isOwned(state, 'bolts')).toBe(false);
+    });
+
+    it('have their own text', () => {
+      const bolts = RECIPES.find((r) => r.id === 'bolts')!;
+      expect(bolts).toMatchObject({
+        name: 'Harpoon bolts',
+        effect: 'X5 BOLTS FOR THE HARPOON',
+        usage: 'BOLTS READY - 5 MORE FOR THE HARPOON',
+      });
+    });
   });
 
   it('crafts salves repeatedly and uses one with Q below full health', () => {

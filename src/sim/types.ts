@@ -2,7 +2,7 @@ export type Mood = 'calm' | 'danger' | 'boss';
 export type Outcome = 'playing' | 'dead' | 'dragged' | 'pearl' | 'friend';
 export type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 export type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
-export type RecipeId = Upgrade | 'salve';
+export type RecipeId = Upgrade | 'salve' | 'bolts';
 export type ZoneName = 'shallows' | 'kelp' | 'abyss' | 'lair';
 export type EnemyKind = 'jellyfish' | 'turtle' | 'shark' | 'anglerfish' | 'squid';
 export type Facing = -1 | 1;
@@ -81,6 +81,8 @@ export interface Player {
   upgrades: Record<Upgrade, boolean>;
   salves: number;
   wardCharges: number;
+  /** Harpoon bolts left. */
+  ammo: number;
   /** Seconds of invulnerability left. */
   invulnerable: number;
   attackCooldown: number;

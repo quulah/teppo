@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyCheat } from '../src/sim/cheat';
-import { PLAYER, TANK_BONUS, TILE, WARD_CHARGES, WORLD } from '../src/sim/config';
+import { AMMO, PLAYER, TANK_BONUS, TILE, WARD_CHARGES, WORLD } from '../src/sim/config';
 import { createGame, step } from '../src/sim/step';
 import type { Input, Resource, Upgrade } from '../src/sim/types';
 import { isSolid, reachable } from '../src/sim/world';
@@ -22,6 +22,7 @@ describe('cheat loadout', () => {
       expect(p.inventory[r]).toBeGreaterThanOrEqual(20);
     expect(p.inventory.shell).toBe(50);
     expect(p.wardCharges).toBe(WARD_CHARGES);
+    expect(p.ammo).toBe(AMMO.cap);
     expect(p.salves).toBeGreaterThanOrEqual(5);
     expect(p.hp).toBe(PLAYER.hp);
     expect(p.oxygenMax).toBe(PLAYER.oxygen + TANK_BONUS);
