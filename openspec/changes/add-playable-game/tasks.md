@@ -17,13 +17,13 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 2. Rendering (parallel with 3)
 
-- [ ] 2.1 Palette and sprite grids for diver, nodes, four enemies, projectiles, Teppo; rasterise once
-- [ ] 2.2 Integer scaling and letterboxing, camera follow clamped to the world
-- [ ] 2.3 Depth background, parallax silhouettes, terrain tiles with edge shading
-- [ ] 2.4 Swaying plants, bubbles, drifting particles, particles from `SimEvent`s
-- [ ] 2.5 Darkness layer with punched lights and coloured glows; god rays with overhang shadows
-- [ ] 2.6 HUD, title, pause, crafting menu, score screen with board and name entry
-- [ ] 2.7 Lint, tests and build pass; only `src/render/**` changed
+- [x] 2.1 Palette and sprite grids for diver, nodes, four enemies, projectiles, Teppo; rasterise once
+- [x] 2.2 Integer scaling and letterboxing, camera follow clamped to the world
+- [x] 2.3 Depth background, parallax silhouettes, terrain tiles with edge shading
+- [x] 2.4 Swaying plants, bubbles, drifting particles, particles from `SimEvent`s
+- [x] 2.5 Darkness layer with punched lights and coloured glows; god rays with overhang shadows
+- [x] 2.6 HUD, title, pause, crafting menu, score screen with board and name entry
+- [x] 2.7 Lint, tests and build pass; only `src/render/**` changed
 
 ## 3. Audio (parallel with 2)
 
