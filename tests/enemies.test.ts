@@ -553,7 +553,7 @@ describe('minor threats', () => {
     });
   });
 
-  it('anglerfish lunges at a diver near its lure', () => {
+  it('anglerfish winds up, then lunges at a diver near its lure', () => {
     const state = arena();
     const { x, y } = state.player.pos;
     const angler = spawnEnemy('anglerfish', { x: x + 150, y });
@@ -562,12 +562,56 @@ describe('minor threats', () => {
     expect(angler.pos.x).toBe(x + 150);
 
     angler.pos.x = x + 50;
-    for (let i = 0; i < 12; i++) step(state, IDLE, DT);
+    step(state, IDLE, DT);
+    expect(state.events.some((e) => e.type === 'anglerWindup')).toBe(true);
+    expect(angler.hostile).toBe(false);
+    expect(state.mood).toBe('danger');
+    const windupSteps = Math.round(ENEMIES.anglerfish.windup / DT);
+    for (let i = 0; i < windupSteps - 2; i++) step(state, IDLE, DT);
+    // Held its ground, apart from drawing back a little.
+    expect(angler.hostile).toBe(false);
+    expect(angler.pos.x).toBeGreaterThan(x + 50);
+    expect(angler.pos.x).toBeLessThan(
+      x + 50 + ENEMIES.anglerfish.windupRecoil * ENEMIES.anglerfish.windup + 0.5,
+    );
+    expect(state.player.hp).toBe(PLAYER.hp);
+
+    for (let i = 0; i < 14; i++) step(state, IDLE, DT);
     expect(angler.hostile).toBe(true);
     expect(angler.pos.x).toBeLessThan(x + 30);
-    expect(state.mood).toBe('danger');
     for (let i = 0; i < 30; i++) step(state, IDLE, DT);
     expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.anglerfish.damage);
+  });
+
+  it('a diver who swims aside as the windup begins dodges the lunge', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const angler = spawnEnemy('anglerfish', { x: x + 50, y });
+    state.enemies = [angler];
+    step(state, IDLE, DT);
+    expect(angler.windup).toBeGreaterThan(0);
+    const aside = { ...IDLE, moveY: 1 as const };
+    let lunged = false;
+    for (let i = 0; i < 90; i++) {
+      step(state, aside, DT);
+      lunged ||= angler.hostile;
+    }
+    expect(lunged).toBe(true);
+    expect(state.player.hp).toBe(PLAYER.hp);
+  });
+
+  it('anglerfish finishes its windup and lunges even if the diver leaves range', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const angler = spawnEnemy('anglerfish', { x: x + 50, y });
+    state.enemies = [angler];
+    step(state, IDLE, DT);
+    expect(angler.windup).toBeGreaterThan(0);
+    state.player.pos = { x, y: y + 200 };
+    for (let i = 0; i < Math.round(ENEMIES.anglerfish.windup / DT) + 2; i++) step(state, IDLE, DT);
+    expect(angler.hostile).toBe(true);
+    expect(angler.vel.x).toBeLessThan(0);
+    expect(angler.vel.y).toBe(0);
   });
 
   it('anglerfish keeps the danger mood between lunges while the diver stays at its lure', () => {

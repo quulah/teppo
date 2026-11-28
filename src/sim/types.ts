@@ -122,6 +122,8 @@ export interface Enemy {
   flee: number;
   /** Seconds left of not acting after being hit. */
   stun: number;
+  /** Anglerfish: seconds of windup left before the lunge; 0 when not winding up. */
+  windup: number;
   /** Called by Teppo; removed when he retreats. */
   summoned?: boolean;
 }
@@ -194,6 +196,7 @@ export type SimEvent =
   | { type: 'kill'; pos: Vec; enemy: EnemyKind }
   | { type: 'craft'; recipe: RecipeId }
   | { type: 'inkSpit'; pos: Vec }
+  | { type: 'anglerWindup'; pos: Vec }
   | { type: 'inked'; pos: Vec }
   | { type: 'lowOxygen' }
   | { type: 'teppoWarning' }

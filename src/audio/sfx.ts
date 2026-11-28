@@ -125,6 +125,40 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     noise(ctx, dest, { filter: 'bandpass', freq: 1200, start: t, dur: 0.12, gain: 0.2 });
     return 0.25;
   },
+  anglerWindup(ctx, dest, t) {
+    // Rising glassy blip over the windup: a sine and a soft fifth with a faint shimmer on top.
+    tone(ctx, dest, {
+      type: 'sine',
+      freq: 660,
+      freqEnd: 1320,
+      start: t,
+      dur: 0.3,
+      attack: 0.2,
+      release: 0.06,
+      gain: 0.06,
+    });
+    tone(ctx, dest, {
+      type: 'triangle',
+      freq: 990,
+      freqEnd: 1980,
+      start: t + 0.05,
+      dur: 0.25,
+      attack: 0.15,
+      release: 0.06,
+      gain: 0.025,
+    });
+    tone(ctx, dest, {
+      type: 'sine',
+      freq: 3960,
+      freqEnd: 4400,
+      start: t + 0.12,
+      dur: 0.2,
+      attack: 0.1,
+      release: 0.06,
+      gain: 0.008,
+    });
+    return 0.35;
+  },
   inkSpit(ctx, dest, t) {
     noise(ctx, dest, {
       filter: 'bandpass',

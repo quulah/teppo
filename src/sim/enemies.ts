@@ -16,6 +16,7 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
     chase: 0,
     flee: 0,
     stun: 0,
+    windup: 0,
   };
 }
 
@@ -228,6 +229,24 @@ export function updateEnemies(state: GameState, dt: number): void {
       }
       case 'anglerfish': {
         const c = ENEMIES.anglerfish;
+        if (enemy.windup > 0) {
+          // Committed: the aim in `vel` was locked when the windup began.
+          const speed = Math.hypot(enemy.vel.x, enemy.vel.y) || 1;
+          moveBody(
+            world,
+            enemy.pos,
+            c.radius,
+            (-enemy.vel.x / speed) * c.windupRecoil * dt,
+            (-enemy.vel.y / speed) * c.windupRecoil * dt,
+          );
+          enemy.windup -= dt;
+          if (enemy.windup <= 0) {
+            enemy.windup = 0;
+            enemy.hostile = true;
+            enemy.timer = c.lungeTime;
+          }
+          break;
+        }
         enemy.timer -= dt;
         if (enemy.hostile) {
           moveBody(world, enemy.pos, c.radius, enemy.vel.x * dt, enemy.vel.y * dt);
@@ -241,10 +260,10 @@ export function updateEnemies(state: GameState, dt: number): void {
           dist < c.trigger &&
           lineOfSight(world, enemy.pos, player.pos)
         ) {
-          enemy.hostile = true;
-          enemy.timer = c.lungeTime;
+          enemy.windup = c.windup;
           enemy.vel = { x: (dx / dist) * c.lungeSpeed, y: (dy / dist) * c.lungeSpeed };
           if (dx !== 0) enemy.facing = dx > 0 ? 1 : -1;
+          state.events.push({ type: 'anglerWindup', pos: { ...enemy.pos } });
         }
         break;
       }

@@ -13,10 +13,9 @@ import {
   SQUID_ALERT_SWAP,
   TEPPO_SWAPS,
   WARD,
-  anglerGrid,
+  anglerFrames,
   cageFrames,
   diverFrames,
-  fishFrames,
   jellyfishFrames,
   pearlGrid,
   sharkFrames,
@@ -135,7 +134,7 @@ export function buildSprites(): Sprites {
     nodes,
     enemies: {
       jellyfish: creature(jellyfishFrames()),
-      anglerfish: creature(fishFrames(anglerGrid(), 3)),
+      anglerfish: creature(anglerFrames()),
     },
     rotating: {
       shark: {

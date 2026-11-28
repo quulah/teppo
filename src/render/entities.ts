@@ -1,5 +1,5 @@
 import { ENEMIES, PLAYER, TEPPO, TILE } from '../sim/config';
-import type { GameState, Vec } from '../sim/types';
+import type { Enemy, GameState, Vec } from '../sim/types';
 import { DIVER_STEPS, TEPPO_STEPS, drawRotated, drawSprite, type Sprites } from './atlas';
 import { hash } from './hash';
 import { createTracker } from './motion';
@@ -15,6 +15,7 @@ import {
   type RopeShape,
 } from './rope';
 import {
+  ANGLER_OPEN_FRAME,
   CAGE_SIZE,
   SHARK_OPEN_FRAME,
   SQUID_JET_FRAMES,
@@ -102,6 +103,12 @@ export function windupProgress(state: GameState, kind: 'spear' | 'lunge'): numbe
   if (action?.kind !== kind || action.phase !== 'windup') return 0;
   const total = kind === 'spear' ? TEPPO.spear.windup : TEPPO.lunge.windup;
   return clamp(1 - action.timer / total, 0, 1);
+}
+
+/** 0..1 through an anglerfish's windup, 1 while it lunges, else 0. */
+export function anglerFlare(enemy: Enemy): number {
+  if (enemy.windup > 0) return clamp(1 - enemy.windup / ENEMIES.anglerfish.windup, 0, 1);
+  return enemy.hostile ? 1 : 0;
 }
 
 const teppoGlow = (state: GameState) => (state.teppo.phase === 2 ? '#ff4fd8' : '#5fe0d0');
@@ -253,6 +260,11 @@ export function createEntities(sprites: Sprites): Entities {
             y,
             enemy.facing,
           );
+        } else if (enemy.kind === 'anglerfish') {
+          const set = sprites.enemies.anglerfish;
+          const striking = enemy.windup > 0 || enemy.hostile;
+          const frame = (striking ? ANGLER_OPEN_FRAME : 0) + (Math.floor(view.time * 5 + i) % 2);
+          drawSprite(ctx, (striking ? set.alert : set.calm)[frame], x, y, enemy.facing);
         } else {
           const set = sprites.enemies[enemy.kind];
           const frames = enemy.hostile ? set.alert : set.calm;

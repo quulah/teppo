@@ -4,6 +4,7 @@ import { zoneBlend } from './depth';
 import {
   TEPPO_EYES,
   TEPPO_TIP,
+  anglerFlare,
   lairFloor,
   teppoPoint,
   teppoProximity,
@@ -24,6 +25,8 @@ const COLUMN = 4;
 const RAY_SPACING = 26;
 const RAY_SLANT = 0.4;
 const RAY_FADE = 320;
+/** Anglerfish lure light at rest and fully flared (end of the windup and through the lunge). */
+const LURE_LIGHT = { radius: 40, flareRadius: 60, glow: 0.45, flareGlow: 0.7 };
 
 function radial(colour: string): HTMLCanvasElement {
   const c = document.createElement('canvas');
@@ -163,15 +166,17 @@ export function createLighting(): Lighting {
           add(enemy.pos.x, enemy.pos.y, 34, 0.85, '229, 140, 255', 0.3);
         else if (enemy.kind === 'squid')
           add(enemy.pos.x, enemy.pos.y, 26, 0.6, '200, 80, 230', 0.22);
-        else if (enemy.kind === 'anglerfish')
+        else if (enemy.kind === 'anglerfish') {
+          const flare = anglerFlare(enemy);
           add(
             enemy.pos.x + enemy.facing * LURE.x,
             enemy.pos.y + LURE.y,
-            enemy.hostile ? 52 : 40,
+            lerp(LURE_LIGHT.radius, LURE_LIGHT.flareRadius, flare),
             0.95,
             '255, 210, 63',
-            0.45,
+            lerp(LURE_LIGHT.glow, LURE_LIGHT.flareGlow, flare),
           );
+        }
       }
       for (const node of state.nodes)
         if (node.kind === 'pearl') add(node.pos.x, node.pos.y, 24, 0.9, '191, 233, 255', 0.35);

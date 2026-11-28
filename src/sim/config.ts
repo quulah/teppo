@@ -180,6 +180,10 @@ export const ENEMIES = {
     lungeSpeed: 150,
     lungeTime: 0.5,
     rest: 1.4,
+    /** Pause before the lunge; the aim is locked when it begins, so a diver who reacts can dodge. */
+    windup: 0.35,
+    /** Drift backwards during the windup, px/s. */
+    windupRecoil: 12,
   },
 };
 

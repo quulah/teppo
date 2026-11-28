@@ -309,7 +309,14 @@ export function sharkFrames(): string[][] {
   return [...fishFrames(sharkGrid(false), 5), ...fishFrames(sharkGrid(false, true), 5)];
 }
 
-export function anglerGrid(): string[] {
+/** Frames 0-1 swim with the mouth shut, frames 2-3 with the jaw dropped for the windup and lunge. */
+export const ANGLER_OPEN_FRAME = 2;
+
+export function anglerFrames(): string[][] {
+  return [...fishFrames(anglerGrid(false), 3), ...fishFrames(anglerGrid(true), 3)];
+}
+
+export function anglerGrid(open = false): string[] {
   const g = new PixGrid(16, 14);
   g.poly(
     [
@@ -327,11 +334,19 @@ export function anglerGrid(): string[] {
   g.set(14, 1, 'Y');
   g.rect(11, 5, 12, 6, 'w');
   g.set(12, 6, 'x');
-  g.line(11, 9, 15, 9, 'x');
   g.set(12, 8, 'w');
   g.set(14, 8, 'w');
-  g.set(13, 10, 'w');
-  g.set(15, 10, 'w');
+  if (open) {
+    // Jaw dropped two pixels: a dark gape with the lower teeth further down.
+    g.rect(11, 9, 15, 11, 'x');
+    g.set(13, 12, 'w');
+    g.set(15, 12, 'w');
+    g.rect(12, 12, 15, 12, 'q', '.');
+  } else {
+    g.line(11, 9, 15, 9, 'x');
+    g.set(13, 10, 'w');
+    g.set(15, 10, 'w');
+  }
   g.outline();
   return g.rows();
 }
