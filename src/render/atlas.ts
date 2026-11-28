@@ -24,7 +24,8 @@ import {
   squidFrames,
   teppoGrid,
   teppoSpearGrid,
-  turtleGrid,
+  TURTLE_ALERT_SWAP,
+  turtleFrames,
 } from './sprites';
 
 export const DIVER_STEPS = 24;
@@ -32,6 +33,7 @@ export const SQUID_STEPS = 16;
 export const SHARK_STEPS = 24;
 export const SPEAR_STEPS = 16;
 export const TEPPO_STEPS = 24;
+export const TURTLE_STEPS = 24;
 
 /** Every animation frame pre-rotated to `steps` evenly spaced clockwise angles from 0 (facing right). */
 export interface Rotated {
@@ -39,7 +41,7 @@ export interface Rotated {
   frames: Sprite[][];
 }
 
-type Rotating = 'shark' | 'squid';
+type Rotating = 'shark' | 'squid' | 'turtle';
 
 export interface Sprite {
   w: number;
@@ -126,7 +128,6 @@ export function buildSprites(): Sprites {
     calm: frames.map((f) => buildSprite(f)),
     alert: frames.map((f) => buildSprite(f, alert)),
   });
-  const turtle = turtleGrid();
 
   const teppo = teppoGrid();
   return {
@@ -134,13 +135,16 @@ export function buildSprites(): Sprites {
     nodes,
     enemies: {
       jellyfish: creature(jellyfishFrames()),
-      turtle: creature([turtle]),
       anglerfish: creature(fishFrames(anglerGrid(), 3)),
     },
     rotating: {
       shark: {
         calm: buildRotated(sharkFrames(), SHARK_STEPS),
         alert: buildRotated(sharkFrames(), SHARK_STEPS, ALERT_SWAP),
+      },
+      turtle: {
+        calm: buildRotated(turtleFrames(false), TURTLE_STEPS),
+        alert: buildRotated(turtleFrames(true), TURTLE_STEPS, TURTLE_ALERT_SWAP),
       },
       squid: {
         calm: buildRotated(squidFrames(), SQUID_STEPS),

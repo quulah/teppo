@@ -119,40 +119,98 @@ export const WARD = ['kkkkkkk', 'kcCcCck', 'kcCcCck', 'kCcwcCk', '.kCcCk.', '..k
 /** Lure bulb relative to the anglerfish sprite centre. */
 export const LURE = { x: 6, y: -6 };
 
-export function turtleGrid(): string[] {
-  const g = new PixGrid(18, 14);
+export const TURTLE_SIZE = { w: 22, h: 14 };
+/** Front flipper stroke: raised forward, level, swept down and back. */
+export const TURTLE_STROKE_FRAMES = 3;
+/** Frame index of the level flipper, held while idle. */
+export const TURTLE_LEVEL_FRAME = 1;
+
+/** Alert tint: shell and skin towards orange-brown, a red eye. */
+export const TURTLE_ALERT_SWAP = {
+  t: 'O',
+  T: 'q',
+  A: 'o',
+  S: 'O',
+  g: 'o',
+  x: 'r',
+};
+
+/** Front flipper tip per stroke frame. */
+const FLIPPER_TIPS: [number, number][] = [
+  [20.5, 11],
+  [18.5, 13],
+  [9.5, 13.9],
+];
+
+/** Rear flipper tip per stroke frame, a step out of phase. */
+const REAR_TIPS: [number, number][] = [
+  [2.5, 12],
+  [5, 13.5],
+  [1.5, 10.5],
+];
+
+/** One side-view sea turtle facing right, unoutlined (the rotation step outlines it). `stroke` picks the front flipper pose; `open` drops the lower beak. */
+export function turtleGrid(stroke = TURTLE_LEVEL_FRAME, open = false): string[] {
+  const g = new PixGrid(TURTLE_SIZE.w, TURTLE_SIZE.h);
+  // Stub tail.
+  g.line(0, 9, 3, 8, 'S');
+  g.set(1, 10, 'S');
+  // Neck and head, slightly lower than the dome.
+  g.rect(15, 5, 17, 8, 'S');
+  g.ellipse(18.6, 5.9, 2.7, 2.1, 'S');
+  g.rect(19, 7, 21, 7, 'y');
+  if (open) {
+    g.rect(19, 8, 21, 8, 'k');
+    g.rect(19, 9, 20, 9, 'y');
+  } else g.rect(19, 8, 21, 8, 'y');
+  g.set(21, 6, 'y');
+  g.set(18, 5, 'W');
+  g.set(19, 5, 'x');
+  g.set(17, 7, 'T', 'S');
+  // Domed carapace: flat underside at row 8, high back.
+  g.ellipse(9.5, 8.5, 7.6, 6.6, 't');
+  g.rect(0, 9, 21, 13, '.', 't');
+  g.rect(2, 8, 17, 8, 'A', 't');
+  // Plate markings: two seams down, one across, and highlights on the middle plates.
+  g.line(7, 3, 7, 7, 'T', 't');
+  g.line(12, 3, 12, 7, 'T', 't');
+  g.line(4, 5, 15, 5, 'T', 't');
+  g.set(9, 3, 'T', 't');
+  g.set(10, 3, 'T', 't');
+  g.set(9, 4, 'g');
+  g.set(10, 4, 'g');
+  g.set(5, 6, 'g');
+  g.set(14, 6, 'g');
+  // Plastron: pale underside below the rim.
+  g.rect(4, 9, 15, 9, '4');
+  // Rear flipper, then the large paddle-shaped front flipper over the shell edge.
+  const [rx, ry] = REAR_TIPS[(stroke + 1) % 3];
   g.poly(
     [
-      [4, 11],
-      [8, 11],
-      [5, 13.9],
+      [3, 9.2],
+      [6.5, 9.2],
+      [rx + 2, ry],
+      [rx - 1.5, ry],
     ],
     'S',
   );
+  const [tx, ty] = FLIPPER_TIPS[stroke];
   g.poly(
     [
-      [11, 11],
-      [14, 11],
-      [13, 13.9],
+      [11, 9.2],
+      [14.5, 9.2],
+      [tx + 2, ty - 0.5],
+      [tx - 2, ty + 0.5],
     ],
     'S',
   );
-  g.poly(
-    [
-      [0, 7.5],
-      [3, 6.5],
-      [3, 8.5],
-    ],
-    'S',
-  );
-  g.ellipse(8, 7.5, 7, 5.5, 't');
-  g.rect(2, 11, 14, 12, 'T', 't');
-  for (let y = 0; y < 12; y++)
-    for (let x = 0; x < 16; x++) if ((x + y) % 4 === 0) g.set(x, y, 'T', 't');
-  g.ellipse(15, 7, 2.5, 2.2, 'S');
-  g.set(16, 6, 'x');
-  g.outline();
+  g.line(13, 10, Math.round(tx - 1), Math.round(ty), 'T', 'S');
   return g.rows();
+}
+
+/** Three stroke frames, closed or with the beak open. */
+export function turtleFrames(open = false): string[][] {
+  return Array.from({ length: TURTLE_STROKE_FRAMES }, (_, stroke) => turtleGrid(stroke, open));
 }
 
 /** `outlined: false` leaves the outline to the rotation step; `open` swings the lower jaw down on a row of teeth. */

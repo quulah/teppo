@@ -17,7 +17,7 @@ import {
   sharkGrid,
   spearGrid,
   teppoGrid,
-  turtleGrid,
+  turtleFrames,
 } from '../src/render/sprites';
 
 const grids: Record<string, string[]> = {
@@ -30,7 +30,8 @@ const grids: Record<string, string[]> = {
   bolt: BOLT,
   salve: SALVE,
   ward: WARD,
-  turtle: turtleGrid(),
+  'turtle level': turtleFrames()[1],
+  'turtle open': turtleFrames(true)[1],
   shark: sharkGrid(),
   'shark open': sharkGrid(true, true),
   angler: anglerGrid(),

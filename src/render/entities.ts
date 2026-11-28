@@ -14,7 +14,13 @@ import {
   ropeTension,
   type RopeShape,
 } from './rope';
-import { CAGE_SIZE, SHARK_OPEN_FRAME, SQUID_JET_FRAMES, TEPPO_SIZE } from './sprites';
+import {
+  CAGE_SIZE,
+  SHARK_OPEN_FRAME,
+  SQUID_JET_FRAMES,
+  TEPPO_SIZE,
+  TURTLE_LEVEL_FRAME,
+} from './sprites';
 import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
@@ -23,6 +29,12 @@ const IDLE_SPEED = 8;
 const DEG = Math.PI / 180;
 const DIVER_IDLE_PITCH = -15 * DEG;
 const SHARK_MAX_PITCH = 30 * DEG;
+const TURTLE_MAX_PITCH = 20 * DEG;
+/** Flipper strokes per second while swimming, and the slow drift rate when idle. */
+const TURTLE_STROKE = 1.6;
+const TURTLE_DRIFT = 0.4;
+/** Flipper pose per stroke phase step: raised, level, swept down, level. */
+const TURTLE_CYCLE = [0, 1, 2, 1];
 const SQUID_IDLE_TILT = 15 * DEG;
 const TURN_RATE = 8;
 const SHARK_BITE_REACH = ENEMIES.shark.radius + PLAYER.radius + 6;
@@ -118,6 +130,7 @@ export function createEntities(sprites: Sprites): Entities {
   const diverTracks = createTracker();
   const squidTracks = createTracker();
   const sharkTracks = createTracker();
+  const turtleTracks = createTracker();
   const teppoTracks = createTracker();
 
   function trackDiver(view: View, state: GameState) {
@@ -210,6 +223,27 @@ export function createEntities(sprites: Sprites): Entities {
             Math.hypot(enemy.pos.x - pos.x, enemy.pos.y - pos.y) < SHARK_BITE_REACH;
           const jaws = chewing && Math.floor(view.time * CHOMP_TOGGLES) % 2 === 0;
           const frame = (jaws ? SHARK_OPEN_FRAME : 0) + (Math.floor(view.time * 5 + i) % 2);
+          drawRotated(
+            ctx,
+            enemy.hostile ? set.alert : set.calm,
+            frame,
+            track.angle,
+            x,
+            y,
+            enemy.facing,
+          );
+        } else if (enemy.kind === 'turtle') {
+          const set = sprites.rotating.turtle;
+          const track = turtleTracks.update(enemy, enemy.pos, view.time);
+          const moving = Math.hypot(track.vx, track.vy) > IDLE_SPEED;
+          const target = moving
+            ? clamp(Math.atan2(track.vy, Math.abs(track.vx)), -TURTLE_MAX_PITCH, TURTLE_MAX_PITCH)
+            : 0;
+          track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
+          track.phase += track.dt * (moving ? TURTLE_STROKE : TURTLE_DRIFT) * TURTLE_CYCLE.length;
+          const frame = moving
+            ? TURTLE_CYCLE[Math.floor(track.phase) % TURTLE_CYCLE.length]
+            : TURTLE_LEVEL_FRAME + (Math.floor(track.phase / 2) % 2 === 0 ? 0 : -1);
           drawRotated(
             ctx,
             enemy.hostile ? set.alert : set.calm,
