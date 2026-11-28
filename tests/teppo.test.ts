@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { TEPPO, TIMING } from '../src/sim/config';
+import { TEPPO, TILE, TIMING } from '../src/sim/config';
 import { scoreBreakdown } from '../src/sim/score';
 import { step } from '../src/sim/step';
 import { damageTeppo } from '../src/sim/teppo';
 import type { GameState, SimEvent } from '../src/sim/types';
-import { DT, IDLE, arena } from './helpers';
+import { DT, IDLE, arena, setSolid } from './helpers';
 
 /** Steps and returns every event emitted on the way. */
 function run(state: GameState, seconds: number): SimEvent['type'][] {
@@ -101,6 +101,18 @@ describe('the drag', () => {
     const state = fight();
     state.teppo.tetherTimer = 0;
     for (let i = 0; i < 600; i++) step(state, { ...IDLE, moveX: -1 }, DT);
+    expect(state.outcome).toBe('dragged');
+  });
+
+  it('closes in on a diver pinned behind terrain', () => {
+    const state = fight();
+    const wallX = Math.floor(state.teppo.pos.x / TILE) - 2;
+    for (let ty = 0; ty < state.world.height; ty++) {
+      setSolid(state, wallX, ty);
+      setSolid(state, wallX + 1, ty);
+    }
+    state.teppo.tether = { damage: 0 };
+    for (let i = 0; i < 1200 && state.outcome === 'playing'; i++) step(state, IDLE, DT);
     expect(state.outcome).toBe('dragged');
   });
 

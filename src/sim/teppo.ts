@@ -95,7 +95,8 @@ export function updateTeppo(state: GameState, dt: number): void {
       if (t.stunTimer <= 0) t.state = 'fighting';
       break;
     case 'fighting': {
-      if (dist() > TEPPO.hoverDistance) approach(state, TEPPO.speed, dt);
+      if (dist() > (t.tether ? TEPPO.tether.reach : TEPPO.hoverDistance))
+        approach(state, TEPPO.speed, dt);
       t.boltTimer -= dt;
       if (t.boltTimer <= 0) {
         t.boltTimer = TEPPO.bolt.interval[t.phase - 1];
