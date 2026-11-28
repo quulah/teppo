@@ -102,6 +102,18 @@ describe('score store', () => {
     }
   });
 
+  it('prefers the newer memory copy when a write fails over an older stored board', async () => {
+    const storage = {
+      ...fakeStorage({ [KEY]: JSON.stringify([entry('old', 5)]) }),
+      setItem: () => {
+        throw new Error('quota');
+      },
+    };
+    const scores = await load(storage);
+    scores.addScore(entry('new', 50));
+    expect(scores.loadScores().map((e) => e.name)).toEqual(['new', 'old']);
+  });
+
   it('remembers the last name and ignores an invalid stored one', async () => {
     const scores = await load(fakeStorage({ 'teppo.name': 'waytoolongname' }));
     expect(scores.loadName()).toBe('');

@@ -14,8 +14,11 @@ export const NAME_MAX = 10;
 
 // Used when localStorage is missing or refuses access; lasts for the page session.
 const memory = new Map<string, string>();
+// Keys whose latest write failed: memory is newer than whatever storage still holds.
+const stale = new Set<string>();
 
 function read(key: string): string | null {
+  if (stale.has(key)) return memory.get(key) ?? null;
   try {
     return localStorage.getItem(key) ?? memory.get(key) ?? null;
   } catch {
@@ -27,8 +30,9 @@ function write(key: string, value: string): void {
   memory.set(key, value);
   try {
     localStorage.setItem(key, value);
+    stale.delete(key);
   } catch {
-    // The in-memory copy above is the fallback.
+    stale.add(key);
   }
 }
 
