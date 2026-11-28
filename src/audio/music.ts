@@ -55,6 +55,8 @@ export function createMusic(ctx: AudioContext, dest: AudioNode, initial: Mood): 
         t.nextTime = now + 0.05;
         continue;
       }
+      // Hidden tabs throttle setInterval; skip the backlog instead of replaying it at once.
+      if (t.nextTime < now - 0.25) t.nextTime = now + 0.05;
       while (t.nextTime < now + HORIZON) {
         t.set.schedule(t.step, t.nextTime);
         t.nextTime += t.stepDur;
