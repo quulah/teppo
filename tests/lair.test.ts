@@ -75,7 +75,7 @@ describe('lair objectives', () => {
   it('scores the pearl above the friend above a loss', () => {
     const score = (outcome: GameState['outcome']) => {
       const state = lair(arena().lair.cage.pos);
-      state.stats = { treasure: 300, kills: 200 };
+      state.stats = { treasure: 300, kills: 200, deeds: 0 };
       state.player.maxDepth = 9000;
       state.outcome = outcome;
       return scoreBreakdown(state);

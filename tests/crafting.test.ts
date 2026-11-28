@@ -179,12 +179,13 @@ describe('crafting', () => {
 describe('score', () => {
   it('sums treasure, kills and depth for a lost run', () => {
     const state = arena();
-    state.stats = { treasure: 230, kills: 400 };
+    state.stats = { treasure: 230, kills: 400, deeds: 0 };
     state.player.maxDepth = 1234.9;
     state.outcome = 'dead';
     expect(scoreBreakdown(state)).toEqual({
       treasure: 230,
       kills: 400,
+      deeds: 0,
       depth: 1234,
       boss: 0,
       health: 0,
@@ -194,9 +195,44 @@ describe('score', () => {
     });
   });
 
+  it('totals every row, deeds included', () => {
+    const state = arena();
+    state.stats = { treasure: 230, kills: 400, deeds: 110 };
+    state.player.maxDepth = 2300;
+    state.player.hp = 40;
+    state.time = 200;
+    state.teppo.state = 'gone';
+    state.outcome = 'pearl';
+    const { total, ...rows } = scoreBreakdown(state);
+    expect(rows.deeds).toBe(110);
+    expect(total).toBe(Object.values(rows).reduce((a, b) => a + b, 0));
+  });
+
+  it('rewards upgrades and consumables, and failed crafts nothing', () => {
+    const state = arena();
+    expect(craft(state, 'harpoon')).toBe(false);
+    expect(state.stats.deeds).toBe(0);
+    for (const id of ['harpoon', 'armour', 'tank', 'lamp', 'ward'] as const) {
+      const before = state.stats.deeds;
+      afford(state, id);
+      craft(state, id);
+      expect(state.stats.deeds - before).toBe(SCORE.deeds.upgrade);
+    }
+    const before = state.stats.deeds;
+    afford(state, 'harpoon');
+    craft(state, 'harpoon');
+    expect(state.stats.deeds).toBe(before);
+    for (const id of ['salve', 'bolts'] as const) {
+      const prior = state.stats.deeds;
+      afford(state, id);
+      craft(state, id);
+      expect(state.stats.deeds - prior).toBe(SCORE.deeds.consumable);
+    }
+  });
+
   it('adds health, speed and ending bonuses on a win only, and the boss bonus once Teppo is gone', () => {
     const state = arena();
-    state.stats = { treasure: 230, kills: 400 };
+    state.stats = { treasure: 230, kills: 400, deeds: 0 };
     state.player.maxDepth = 2300;
     state.player.hp = 40;
     state.time = 200;

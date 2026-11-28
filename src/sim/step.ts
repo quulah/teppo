@@ -62,7 +62,7 @@ export function createGame(seed: number): GameState {
     dangerTimer: 0,
     outcome: 'playing',
     cheated: false,
-    stats: { treasure: 0, kills: 0 },
+    stats: { treasure: 0, kills: 0, deeds: 0 },
     events: [],
   };
 }

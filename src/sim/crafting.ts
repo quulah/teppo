@@ -1,4 +1,4 @@
-import { AMMO, RECIPE_COSTS, TANK_BONUS, WARD_CHARGES } from './config';
+import { AMMO, RECIPE_COSTS, SCORE, TANK_BONUS, WARD_CHARGES } from './config';
 import type { GameState, RecipeId, Resource } from './types';
 
 /** `usage` is the craft-ready notice and menu hint. */
@@ -62,6 +62,8 @@ export function craft(state: GameState, id: RecipeId): boolean {
   if (id === 'salve') p.salves++;
   else if (id === 'bolts') p.ammo = Math.min(AMMO.cap, p.ammo + AMMO.bolts);
   else p.upgrades[id] = true;
+  const consumable = id === 'salve' || id === 'bolts';
+  state.stats.deeds += consumable ? SCORE.deeds.consumable : SCORE.deeds.upgrade;
   if (id === 'harpoon') p.ammo += AMMO.gunStart;
   if (id === 'tank') {
     p.oxygenMax += TANK_BONUS;

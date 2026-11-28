@@ -28,6 +28,7 @@ describe('cheat loadout', () => {
     expect(p.oxygenMax).toBe(PLAYER.oxygen + TANK_BONUS);
     expect(p.oxygen).toBe(p.oxygenMax);
     expect(state.cheated).toBe(true);
+    expect(state.stats.deeds).toBe(0);
     expect(createGame(3).cheated).toBe(false);
   });
 

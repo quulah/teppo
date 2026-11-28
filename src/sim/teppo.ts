@@ -1,4 +1,4 @@
-import { PLAYER, TEPPO, TILE, TIMING } from './config';
+import { PLAYER, SCORE, TEPPO, TILE, TIMING } from './config';
 import { spawnEnemy } from './enemies';
 import { hurtPlayer } from './hurt';
 import type { GameState, Vec, World, Teppo } from './types';
@@ -256,6 +256,7 @@ export function hackRope(state: GameState): void {
   t.tether = null;
   t.state = 'stunned';
   t.stunTimer = TEPPO.rope.stun;
+  state.stats.deeds += SCORE.deeds.ropeCut;
   state.events.push({ type: 'ropeSnap', pos: { ...state.player.pos } });
 }
 
@@ -369,6 +370,7 @@ export function damageTeppo(state: GameState, amount: number): void {
       t.tether = null;
       t.state = 'stunned';
       t.stunTimer = TEPPO.stun;
+      state.stats.deeds += SCORE.deeds.ropeCut;
       state.events.push({ type: 'tetherBreak', pos: { ...t.pos } });
     }
   }

@@ -368,6 +368,7 @@ describe('the rope spear', () => {
     expect(state.player.wardCharges).toBe(2);
     expect(seen).toContain('tetherBreak');
     expect(seen).not.toContain('spearHit');
+    expect(state.stats.deeds).toBe(0);
   });
 
   it('is rearmed by the interval, shorter in phase two', () => {
@@ -479,6 +480,7 @@ describe('the rope', () => {
     }
     expect(seen.filter((e) => e === 'ropeHack')).toHaveLength(TEPPO.rope.hacks);
     expect(seen).toContain('ropeSnap');
+    expect(state.stats.deeds).toBe(SCORE.deeds.ropeCut);
     expect(state.teppo.tether).toBeNull();
     expect(state.teppo.state).toBe('stunned');
     run(state, TEPPO.rope.stun + 0.1);
@@ -499,6 +501,7 @@ describe('the rope', () => {
     expect(state.teppo.tether).toBeNull();
     expect(state.teppo.state).toBe('stunned');
     expect(state.events.some((e) => e.type === 'tetherBreak')).toBe(true);
+    expect(state.stats.deeds).toBe(SCORE.deeds.ropeCut);
     run(state, TEPPO.stun + 0.1);
     expect(state.teppo.state).toBe('fighting');
     expect(state.outcome).toBe('playing');

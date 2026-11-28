@@ -264,6 +264,7 @@ export const SCORE = {
   perHealth: 10,
   perSecond: 20,
   parTime: 300,
+  deeds: { upgrade: 50, consumable: 10, ropeCut: 50 },
 };
 
 export const LAIR = {

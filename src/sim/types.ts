@@ -230,7 +230,7 @@ export interface GameState {
   outcome: Outcome;
   /** Set by the test loadout; such runs are not recorded. */
   cheated: boolean;
-  stats: { treasure: number; kills: number };
+  stats: { treasure: number; kills: number; deeds: number };
   /** Cleared at the start of each step, filled during it. */
   events: SimEvent[];
 }
@@ -238,6 +238,7 @@ export interface GameState {
 export interface ScoreBreakdown {
   treasure: number;
   kills: number;
+  deeds: number;
   depth: number;
   boss: number;
   health: number;
