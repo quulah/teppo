@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAudio } from '../src/audio/audio';
 import { echoes } from '../src/audio/endings';
+import { muffleSchedule } from '../src/audio/muffle';
 import { ROOT, midiToFreq, scaleNote } from '../src/audio/notes';
 
 describe('notes', () => {
@@ -25,6 +26,16 @@ describe('echoes', () => {
     expect(list[0]).toEqual({ offset: 0, gain: 1 });
     expect(list[3].offset).toBeCloseTo(0.6);
     expect(list[3].gain).toBeCloseTo(0.125);
+  });
+});
+
+describe('muffleSchedule', () => {
+  it('closes, holds, then reopens in order', () => {
+    const s = muffleSchedule();
+    expect(s.closed).toBeGreaterThan(0);
+    expect(s.reopen).toBeGreaterThan(s.closed);
+    expect(s.open).toBeGreaterThan(s.reopen);
+    expect(s.reopen).toBeLessThan(4.5);
   });
 });
 

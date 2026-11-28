@@ -1,4 +1,5 @@
 import type { Mood, SimEvent } from '../sim/types';
+import { createMuffle, type Muffle } from './muffle';
 import { createMusic, type Music } from './music';
 import { createSfx } from './sfx';
 
@@ -17,6 +18,7 @@ interface Engine {
   ctx: AudioContext;
   master: GainNode;
   music: Music;
+  muffle: Muffle;
   sfx: (events: readonly SimEvent[]) => void;
 }
 
@@ -27,7 +29,14 @@ function createEngine(muted: boolean, mood: Mood): Engine {
   const limiter = ctx.createDynamicsCompressor();
   master.connect(limiter);
   limiter.connect(ctx.destination);
-  return { ctx, master, music: createMusic(ctx, master, mood), sfx: createSfx(ctx, master) };
+  const muffle = createMuffle(ctx, master);
+  return {
+    ctx,
+    master,
+    music: createMusic(ctx, muffle.input, mood),
+    muffle,
+    sfx: createSfx(ctx, master),
+  };
 }
 
 export function createAudio(): Audio {
@@ -52,7 +61,9 @@ export function createAudio(): Audio {
       engine?.music.setMood(next);
     },
     handle(events) {
-      if (engine && !muted && engine.ctx.state === 'running') engine.sfx(events);
+      if (!engine || engine.ctx.state !== 'running') return;
+      if (events.some((e) => e.type === 'inked')) engine.muffle.inked();
+      if (!muted) engine.sfx(events);
     },
     toggleMute() {
       muted = !muted;
