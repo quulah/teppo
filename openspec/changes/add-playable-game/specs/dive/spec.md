@@ -74,9 +74,13 @@ The game SHALL include jellyfish (drift, hurt on contact), turtles (passive unti
 - **WHEN** a shark has chased for several seconds
 - **THEN** it gives up and ignores the diver for a while, even with the diver in sight
 
-#### Scenario: Hit and run
-- **WHEN** a shark bites the diver
-- **THEN** it backs off briefly before it can attack again
+#### Scenario: Chewing
+- **WHEN** a shark is in contact with the diver
+- **THEN** it keeps biting each time the diver's hit-immunity ends, without backing off, until it is killed, gives up, or the diver gets away
+
+#### Scenario: Latched sharks do not give up mid-bite
+- **WHEN** a shark has just bitten the diver
+- **THEN** its chase timer is extended so it does not give up for at least a few seconds
 
 #### Scenario: Sharks keep to their territory
 - **WHEN** a shark gives up a chase or reaches the edge of its territory around where it started

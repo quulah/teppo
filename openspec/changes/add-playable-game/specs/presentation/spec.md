@@ -54,6 +54,20 @@ Terrain SHALL NOT look like a grid of identical blocks. Rock edges SHALL be irre
 - **WHEN** a world is drawn twice from the same seed
 - **THEN** the terrain looks identical
 
+### Requirement: Recognisable big fish
+Big fish in the Shallows and Kelp Forest SHALL be drawn as clearly recognisable fish: a fish-shaped body with a tail fin, a dorsal fin, an eye, a gill line and markings, in colours that stand out from the water. The deep ghost fish with a lure MAY stay as it is. Big fish SHALL be mirrored by travel direction and tilt slightly with vertical movement.
+
+#### Scenario: Big fish in the Shallows
+- **WHEN** a big fish swims past in the Shallows
+- **THEN** it reads at a glance as a fish with a tail, fins and an eye
+
+### Requirement: Shark chewing
+A shark in contact with the diver SHALL show a chomping jaw animation while it bites.
+
+#### Scenario: Latched shark
+- **WHEN** a shark is biting the diver
+- **THEN** its jaw visibly opens and closes
+
 ### Requirement: Ambient wildlife
 Each zone SHALL be populated with harmless fish that swim around without interacting: schools of small fish that scatter when the diver comes near and regroup afterwards, and some larger, slow fish. The species and colours SHALL vary by zone. Fish SHALL stay in open water and SHALL NOT affect gameplay.
 
