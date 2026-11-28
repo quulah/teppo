@@ -26,11 +26,18 @@ export function lairHints(state: GameState): LairHint[] {
     hints.push({
       lines: [
         ['TOUCH THE PEARL', UI.text],
-        ['RICH', UI.highlight],
+        ['UNTOLD RICHES', UI.highlight],
+        ["BRLRLRGGH'H STAYS CAGED", UI.dim],
       ],
     });
   if (near(cage.pos, state.player.pos))
-    hints.push({ lines: [["HOLD F TO FREE BRLRLRGGH'H", UI.text]] });
+    hints.push({
+      lines: [
+        ["HOLD F TO FREE BRLRLRGGH'H", UI.text],
+        ['ETERNAL FRIENDSHIP', UI.highlight],
+        ['THE PEARL IS LOST', UI.dim],
+      ],
+    });
   return hints;
 }
 

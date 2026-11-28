@@ -14,8 +14,8 @@ const ENDINGS: Record<Outcome, [string, string]> = {
   playing: ['', ''],
   dead: ['LOST TO THE SEA', ''],
   dragged: ['DRAGGED INTO THE DEEPS', ''],
-  pearl: ['THE PEARL OF INFINITE VALUE', 'YOU ARE RICH.'],
-  friend: ["BRLRLRGGH'H IS FREE", 'A FRIEND FOR ALL ETERNITY. STILL POOR.'],
+  pearl: ['THE PEARL OF INFINITE VALUE', 'UNTOLD RICHES, AND NO ONE TO SPEND THEM WITH.'],
+  friend: ["BRLRLRGGH'H IS FREE", 'ETERNAL FRIENDSHIP. THE PEARL STAYS WHERE IT LIES.'],
 };
 
 const TAGS: Record<Outcome, string> = {

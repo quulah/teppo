@@ -23,6 +23,19 @@ describe('lair hints', () => {
     expect(lairHints(state)[0].lines[0][0]).toBe("HOLD F TO FREE BRLRLRGGH'H");
   });
 
+  it('give each objective its reward and its cost', () => {
+    const state = arena();
+    state.teppo.state = 'gone';
+    state.player.pos = { ...state.lair.pearl.pos };
+    const pearl = lairHints(state)[0].lines.map(([text]) => text);
+    expect(pearl).toEqual(['TOUCH THE PEARL', 'UNTOLD RICHES', "BRLRLRGGH'H STAYS CAGED"]);
+    state.player.pos = { ...state.lair.cage.pos };
+    const cage = lairHints(state)
+      .at(-1)!
+      .lines.map(([text]) => text);
+    expect(cage).toEqual(["HOLD F TO FREE BRLRLRGGH'H", 'ETERNAL FRIENDSHIP', 'THE PEARL IS LOST']);
+  });
+
   it('drop the pearl hint once it is taken', () => {
     const state = arena();
     state.teppo.state = 'gone';
