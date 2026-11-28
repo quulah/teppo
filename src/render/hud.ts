@@ -48,6 +48,11 @@ export function createHud(font: Font, sprites: Sprites): Hud {
       );
       font.draw(ctx, String(Math.ceil(player.oxygen)), BAR_X + 3, 15, '#ffffff');
 
+      const harpoon = player.upgrades.harpoon;
+      panel(ctx, 2, 27, 50, 11);
+      icon(ctx, harpoon ? sprites.harpoon : sprites.knife, 5, 28);
+      font.draw(ctx, harpoon ? 'HARPOON' : 'KNIFE', 17, 30, harpoon ? UI.good : UI.text);
+
       panel(ctx, WIDTH - 84, 2, 82, 23);
       font.drawRight(ctx, `${Math.floor(player.pos.y / PIXELS_PER_METRE)}M`, WIDTH - 5, 5, UI.text);
       font.drawRight(ctx, clock(state.time), WIDTH - 5, 12, UI.dim);

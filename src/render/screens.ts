@@ -137,6 +137,9 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         else if (recipe.id === 'salve')
           font.drawRight(ctx, `HAVE ${state.player.salves}`, 292, y + 2, UI.dim);
       });
+      ctx.fillStyle = UI.panelEdge;
+      ctx.fillRect(22, 138, 276, 1);
+      font.draw(ctx, RECIPES[selection].usage, 24, 142, UI.text);
       font.draw(ctx, 'UP/DOWN SELECT   ENTER CRAFT   E CLOSE', 24, 154, UI.dim);
     },
 

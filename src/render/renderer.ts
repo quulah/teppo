@@ -6,6 +6,7 @@ import { createEntities } from './entities';
 import { createFish } from './fish';
 import { createFont } from './font';
 import { drawGateDark, drawGateHint } from './gate';
+import { createCraftNotice, drawReminder } from './guidance';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
 import { createInkTracker, createInkWisps } from './ink';
@@ -42,6 +43,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const fish = createFish();
   const inkTracker = createInkTracker();
   const inkWisps = createInkWisps();
+  const craftNotice = createCraftNotice();
   const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
   let ink = 0;
   let lastTime = performance.now() / 1000;
@@ -127,6 +129,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
       placeCamera(state);
       fish.update(state, view, dt);
+      craftNotice.update(state, dt, screen.kind === 'playing');
       if (screen.kind === 'title') {
         drawBackdrop(state);
         return screens.title(ctx, view, screen.board);
@@ -144,6 +147,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
           hud.draw(ctx, view, state);
           drawCageProgress(ctx, view, state);
           drawLairHints(ctx, font, state);
+          drawReminder(ctx, font, state);
+          craftNotice.draw(ctx, font);
           return drawGateHint(ctx, font, state);
       }
     },
