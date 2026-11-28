@@ -28,7 +28,11 @@ describe('determinism', () => {
       const pick = () => (Math.floor(rng() * 3) - 1) as -1 | 0 | 1;
       for (let i = 0; i < 6000; i++) {
         const moveY = rng() < 0.6 ? 1 : pick();
-        step(state, { moveX: pick(), moveY, attack: rng() < 0.5, useSalve: false }, DT);
+        step(
+          state,
+          { moveX: pick(), moveY, attack: rng() < 0.5, useSalve: false, interact: false },
+          DT,
+        );
       }
       return state;
     };

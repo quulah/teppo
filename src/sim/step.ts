@@ -3,6 +3,7 @@ import {
   ENEMIES,
   HARPOON,
   KNIFE,
+  LAIR,
   PLAYER,
   SALVE_HEAL,
   TEPPO,
@@ -41,6 +42,10 @@ export function createGame(seed: number): GameState {
     enemies: world.enemySpawns.map((e) => spawnEnemy(e.kind, e.pos)),
     projectiles: [],
     teppo: createTeppo(world),
+    lair: {
+      pearl: { pos: { ...world.lair.pearl }, taken: false },
+      cage: { pos: { ...world.lair.cage }, progress: 0 },
+    },
     mood: 'calm',
     dangerTimer: 0,
     outcome: 'playing',
@@ -183,6 +188,28 @@ function bite(state: GameState): void {
   }
 }
 
+function claim(state: GameState, dt: number, input: Input): void {
+  const { pearl, cage } = state.lair;
+  const p = state.player;
+  if (state.teppo.state !== 'gone') return;
+
+  if (near(pearl.pos, p.pos, LAIR.pearlRadius)) {
+    pearl.taken = true;
+    state.outcome = 'pearl';
+    state.events.push({ type: 'claim', pos: { ...pearl.pos }, ending: 'pearl' });
+    return;
+  }
+
+  cage.progress =
+    input.interact && near(cage.pos, p.pos, LAIR.claimReach)
+      ? Math.min(1, cage.progress + dt / LAIR.holdTime)
+      : 0;
+  if (cage.progress >= 1) {
+    state.outcome = 'friend';
+    state.events.push({ type: 'claim', pos: { ...cage.pos }, ending: 'friend' });
+  }
+}
+
 function updateMood(state: GameState, dt: number): void {
   const chased = state.enemies.some(
     (e) => e.hostile && (e.kind === 'shark' || e.kind === 'anglerfish'),
@@ -201,6 +228,7 @@ const STAGES: ((state: GameState, dt: number, input: Input) => void)[] = [
   updateEnemies,
   bite,
   updateTeppo,
+  claim,
   updateMood,
 ];
 

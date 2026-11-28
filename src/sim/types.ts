@@ -19,6 +19,8 @@ export interface Input {
   attack: boolean;
   /** Edge-triggered: true for one step per key press. */
   useSalve: boolean;
+  /** Held: frees the murloc at the cage. */
+  interact: boolean;
 }
 
 export interface Zone {
@@ -61,6 +63,8 @@ export interface World {
   plants: Plant[];
   nodeSpawns: NodeSpawn[];
   enemySpawns: EnemySpawn[];
+  /** Objective positions on the lair floor. */
+  lair: { pearl: Vec; cage: Vec };
 }
 
 export interface Player {
@@ -158,6 +162,8 @@ export interface GameState {
   enemies: Enemy[];
   projectiles: Projectile[];
   teppo: Teppo;
+  /** Claimable only once Teppo is gone. */
+  lair: { pearl: { pos: Vec; taken: boolean }; cage: { pos: Vec; progress: number } };
   mood: Mood;
   /** Seconds the danger mood still lingers. */
   dangerTimer: number;

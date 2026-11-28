@@ -1,4 +1,4 @@
-import { TILE, WORLD, ZONES, ZONE_TABLES } from './config';
+import { LAIR, TILE, WORLD, ZONES, ZONE_TABLES } from './config';
 import { createRng, randInt } from './rng';
 import type { EnemyKind, Resource, Vec, World, ZoneName } from './types';
 
@@ -113,6 +113,10 @@ export function generateWorld(seed: number): World {
     plants: [],
     nodeSpawns: [],
     enemySpawns: [],
+    lair: {
+      pearl: { x: (w * TILE - LAIR.separation) / 2, y: (h - 1.5) * TILE },
+      cage: { x: (w * TILE + LAIR.separation) / 2, y: (h - 1.5) * TILE },
+    },
   };
 
   // Everything is placed on reachable free tiles that touch terrain.

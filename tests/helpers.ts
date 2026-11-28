@@ -2,7 +2,7 @@ import { createGame } from '../src/sim/step';
 import type { GameState, Input } from '../src/sim/types';
 
 export const DT = 1 / 60;
-export const IDLE: Input = { moveX: 0, moveY: 0, attack: false, useSalve: false };
+export const IDLE: Input = { moveX: 0, moveY: 0, attack: false, useSalve: false, interact: false };
 
 /** A game with no terrain, creatures or nodes, the diver mid-water in the Shallows. */
 export function arena(): GameState {

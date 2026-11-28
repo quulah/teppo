@@ -39,6 +39,7 @@ export function createInput(target: Window) {
         moveY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
         attack,
         useSalve: false,
+        interact: held.has('KeyF'),
       };
     },
     /** Forgets a held or pending Space, so a menu confirm does not swing the knife. */

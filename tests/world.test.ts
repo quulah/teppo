@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE, WORLD, ZONES } from '../src/sim/config';
+import { LAIR, TILE, WORLD, ZONES } from '../src/sim/config';
 import { generateWorld, isSolid, reachable, zoneAt } from '../src/sim/world';
 
 describe('world generation', () => {
@@ -11,6 +11,19 @@ describe('world generation', () => {
       const tx = Math.floor(world.width / 2);
       const ty = Math.floor((lair.top + lair.bottom) / 2 / TILE);
       expect(seen[ty * world.width + tx], `seed ${seed}`).toBe(1);
+    }
+  });
+
+  it('puts the pearl and the cage on reachable lair floor, a little apart', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const world = generateWorld(seed);
+      const seen = reachable(world, world.start);
+      const { pearl, cage } = world.lair;
+      expect(Math.hypot(pearl.x - cage.x, pearl.y - cage.y)).toBe(LAIR.separation);
+      for (const pos of [pearl, cage]) {
+        expect(zoneAt(world, pos.y)).toBe('lair');
+        expect(seen[Math.floor(pos.y / TILE) * world.width + Math.floor(pos.x / TILE)]).toBe(1);
+      }
     }
   });
 

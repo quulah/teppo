@@ -84,6 +84,7 @@ function bot(state: GameState, route: Route): Input {
     moveY: axis(target.y - player.pos.y),
     attack: true,
     useSalve: player.hp < 50,
+    interact: false,
   };
 }
 

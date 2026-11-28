@@ -189,3 +189,12 @@ export const SCORE = {
   perSecond: 20,
   parTime: 300,
 };
+
+export const LAIR = {
+  /** Distance between the pearl and the cage. */
+  separation: 120,
+  claimReach: 20,
+  /** Seconds of held interact to free the murloc. */
+  holdTime: 1.5,
+  pearlRadius: 10,
+};
