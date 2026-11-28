@@ -97,8 +97,15 @@ Pressing H SHALL open a help overlay listing every key binding and a few spoiler
 - **WHEN** the player types a name on the score screen
 - **THEN** the letter H is added to the name and does not open help
 
+### Requirement: Rope and spear
+Teppo's spear SHALL be a visible glowing projectile with a rope trailing behind it, a windup SHALL show a thin glowing aim line from Teppo toward the diver, and an attached rope SHALL be drawn taut between Teppo and the diver and sag or whip with the tow. Hacking SHALL show the rope fraying. Teppo's lunge SHALL show a telegraph such as his eyes and trident flaring.
+
+#### Scenario: Windup
+- **WHEN** Teppo winds up the rope spear
+- **THEN** an aim line is visible before the spear is thrown
+
 ### Requirement: Weapon feedback
-The HUD SHALL show the diver's current weapon. At the start of a run a brief control reminder SHALL be shown, and the crafting menu SHALL show how each upgrade is used.
+The HUD SHALL show the diver's current weapon and, for the harpoon gun, the bolts left. At the start of a run a brief control reminder SHALL be shown, and the crafting menu SHALL show how each upgrade is used.
 
 #### Scenario: First seconds of a dive
 - **WHEN** a run starts

@@ -25,12 +25,28 @@ Item descriptions SHALL say what the player does with the item, and SHALL NOT na
 - **WHEN** the player crafts the harpoon gun
 - **THEN** a notice says it is ready and which key fires it
 
+### Requirement: Harpoon ammunition
+The harpoon gun SHALL consume one bolt per shot. When the diver has no bolts the attack key SHALL use the knife. Bolts SHALL be crafted from the crafting menu once the harpoon gun is owned, and the HUD SHALL show the bolt count.
+
+#### Scenario: Running dry
+- **WHEN** the diver fires the last bolt
+- **THEN** the next attack uses the knife and the HUD shows that the gun is empty
+
+#### Scenario: Crafting bolts
+- **WHEN** the diver owns the harpoon gun and crafts bolts with 1 stone and 1 kelp
+- **THEN** the bolts increase by 5, up to a maximum of 30
+
+#### Scenario: No gun yet
+- **WHEN** the diver does not own the harpoon gun
+- **THEN** the bolts recipe cannot be crafted
+
 ### Requirement: Recipes
 The game SHALL offer these recipes. Upgrades are one-time; the salve is repeatable.
 
 | Item | Cost | Effect |
 |------|------|--------|
-| Harpoon gun | 2 stone, 1 kelp | Attack becomes a ranged projectile |
+| Harpoon gun | 2 stone, 1 kelp | Attack becomes a ranged projectile; comes with 6 bolts |
+| Harpoon bolts | 1 stone, 1 kelp | Repeatable; adds 5 bolts of ammunition, up to 30 |
 | Shell armour | 4 shell, 1 kelp | Damage taken reduced |
 | Air tank | 3 scrap, 2 shell | Oxygen capacity increased and refilled |
 | Dive lamp | 2 scrap, 1 pearl | Larger light radius; required to pass the deep gate |

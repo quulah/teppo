@@ -11,26 +11,60 @@ Teppo SHALL wait in the lair at the bottom of the dive site. The encounter SHALL
 - **WHEN** the run timer reaches four minutes and the encounter has not begun
 - **THEN** Teppo travels to the diver and the encounter begins there
 
+### Requirement: Teppo prowls
+Before the encounter begins, Teppo SHALL swim slowly around the lair, so that he is a moving presence in the dark and not a fixture. Once the encounter begins he SHALL keep moving: stalking the diver in an orbit at a distance, and lunging.
+
+#### Scenario: Waiting in the lair
+- **WHEN** the diver is in or near the lair before the encounter begins
+- **THEN** Teppo is seen moving about in the dark rather than standing still
+
+#### Scenario: Stalking
+- **WHEN** the encounter is under way and Teppo is not attacking
+- **THEN** he circles the diver at a distance and closes in and out
+
+#### Scenario: Lunge
+- **WHEN** Teppo lunges
+- **THEN** he first shows a short telegraph and then dashes at the diver, hurting the diver on contact, and then returns to stalking
+
 ### Requirement: Teppo's attacks
-Teppo SHALL have a visible health bar and fight with trident bolts (a spread of projectiles) and a drag (a tether that pulls the diver toward him). Below half health he SHALL enter a second phase: faster attacks and summoned sharks.
+Teppo SHALL have a visible health bar and fight with trident bolts (a spread of projectiles), lunges, and a rope spear. Below half health he SHALL enter a second phase: faster attacks and summoned sharks.
 
 #### Scenario: Second phase
 - **WHEN** Teppo's health drops below half
 - **THEN** he summons sharks once and his attack intervals shorten
 
-### Requirement: The drag
-While tethered the diver SHALL be pulled toward Teppo. The tether SHALL break when the diver damages Teppo enough during it, or instantly by consuming a tide ward charge. If the tethered diver reaches Teppo, the run SHALL end as dragged into the Deeps.
+### Requirement: The rope spear
+Teppo SHALL throw a spear trailing a rope at the diver after a short windup that shows where it is aimed. The spear SHALL be a projectile that can be dodged and that stops at terrain. If it hits the diver it SHALL attach, and the diver SHALL be tethered to Teppo by the rope.
+
+#### Scenario: Dodging the spear
+- **WHEN** the diver moves out of the spear's path during or right after the windup
+- **THEN** the spear misses and no rope attaches
+
+#### Scenario: Speared
+- **WHEN** the spear hits the diver
+- **THEN** a rope connects Teppo and the diver and the diver is tethered
+
+### Requirement: The tow
+While tethered the diver SHALL swim at a fraction of normal speed, SHALL NOT be able to fire the harpoon, and SHALL be towed: Teppo SHALL swim around for a few seconds dragging the diver with him, and then reel the diver in. Attacking while tethered SHALL hack at the rope; enough hacks SHALL cut it, stunning Teppo briefly. The rope SHALL also break when the diver damages Teppo enough, or instantly by consuming a tide ward use at the moment it attaches. If the diver is reeled in to Teppo, the run SHALL end as dragged into the Deeps.
+
+#### Scenario: Immobilised
+- **WHEN** the diver is tethered and fires the attack key
+- **THEN** the harpoon is not fired and the swing hacks at the rope
+
+#### Scenario: Cutting the rope
+- **WHEN** the tethered diver hacks at the rope enough times before being reeled in
+- **THEN** the rope breaks and Teppo is stunned briefly
 
 #### Scenario: Fight free
 - **WHEN** the tethered diver deals the break threshold of damage to Teppo before reaching him
-- **THEN** the tether breaks and Teppo is briefly stunned
+- **THEN** the rope breaks and Teppo is briefly stunned
 
 #### Scenario: Tide ward saves the diver
-- **WHEN** a tether attaches and the diver owns a tide ward with charges left
-- **THEN** one charge is consumed and the tether breaks immediately
+- **WHEN** a rope attaches and the diver owns a tide ward with uses left
+- **THEN** one use is consumed and the rope breaks immediately
 
 #### Scenario: Dragged into the Deeps
-- **WHEN** the tethered diver reaches Teppo without breaking free
+- **WHEN** the tethered diver is reeled in to Teppo without breaking free
 - **THEN** the run ends in defeat
 
 ### Requirement: Teppo cannot die

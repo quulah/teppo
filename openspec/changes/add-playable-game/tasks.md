@@ -96,3 +96,12 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 - [ ] 12.1 Sharks chew: no back-off after a bite, bites extend the chase to at least `chewTime` (3 s); tests
 - [ ] 12.2 Big fish in the Shallows and Kelp Forest redrawn as recognisable fish; shark jaw chomp animation while biting (skip the animation if it needs invasive changes)
+
+## 13. Teppo redesign and harpoon ammunition (13a sim first; then 13b render and 13c audio in parallel; then release preparation)
+
+- [ ] 13a.1 Teppo prowls in the lair and orbits and lunges in the fight; tests
+- [ ] 13a.2 Rope spear (windup, projectile, attach), tow, rope hacking, reeling, ward at attach; harpoon disabled while tethered; tests
+- [ ] 13a.3 Harpoon ammunition: bolts count, gun comes with 6, bolts recipe, empty gun uses the knife; cheat loadout fills bolts; tests
+- [ ] 13b.1 Spear, rope, aim line and lunge telegraph visuals; Teppo's movement visuals; ammo in the HUD and crafting menu; help text mentions bolts
+- [ ] 13c.1 Sounds: spear throw, rope attach, rope snap, lunge telegraph
+- [ ] 13.4 Merge, lint, test, build, e2e, screenshots; release preparation (README, version, tag)

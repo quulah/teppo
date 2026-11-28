@@ -96,6 +96,9 @@ Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 580 ti
 | Harpoon aim | 8-way along the diver's last non-zero movement direction; defaults to facing |
 | Anglerfish | hp 30, 16 damage, lunge 150 px/s, 350 points |
 | Treasure values | shell 20, stone 10, kelp 10, scrap 40, pearl 150 |
+| Teppo movement | waiting: slow loops (about 25 px/s) around the lair; fighting: orbits the diver at 90-140 px at about 40 px/s; lunge every 7 s (5 s in phase 2): 0.6 s telegraph, 0.5 s dash at 170 px/s, 18 contact damage, then back to stalking |
+| Rope spear | every 8 s (6 s in phase 2): 0.7 s windup with aim line, spear 150 px/s (life 2.5 s, radius 4, 8 damage), attaches a rope on hit; tow: diver speed x0.3, harpoon disabled, Teppo tows at 50 px/s for 4 s then reels at 60 px/s; rope cut by 8 knife swings (stuns Teppo 1.5 s) or 28 damage to Teppo; the tide ward cancels at attach |
+| Harpoon ammo | gun comes with 6 bolts; bolts recipe 1 stone 1 kelp for 5 bolts, cap 30; empty gun falls back to the knife |
 | Teppo | hp 320, floor 10 (retreats at 10, `TEPPO.retreatHp`), rise speed 450 px/s; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
 | Timing | Teppo warning at 3:45, arrival at 4:00, danger mood lingers 4 s |
 | Score | depth 1 point/px of max depth; boss 5000 on retreat; on a win: health 10/hp, speed 20 per second under 5:00, pearl ending 10000, friend ending 3000 |
