@@ -108,5 +108,5 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 14. Small deed rewards
 
-- [ ] 14.1 `stats.deeds` and `SCORE.deeds` (upgrade 50, consumable 10, ropeCut 50) in sim; deeds in the breakdown and total; crafting and rope escapes add to it; tests
-- [ ] 14.2 'DEEDS' row on the score screen; the layout still fits with a full board; unit tests updated
+- [x] 14.1 `stats.deeds` and `SCORE.deeds` (upgrade 50, consumable 10, ropeCut 50) in sim; deeds in the breakdown and total; crafting and rope escapes add to it; tests
+- [x] 14.2 'DEEDS' row on the score screen; the layout still fits with a full board; unit tests updated
