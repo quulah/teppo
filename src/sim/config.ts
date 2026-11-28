@@ -1,0 +1,175 @@
+import type { EnemyKind, RecipeId, Resource, Zone, ZoneName } from './types';
+
+export const TILE = 16;
+
+export const WORLD = {
+  widthTiles: 30,
+  heightTiles: 150,
+  startDepth: 24,
+  wallMin: 1,
+  wallMax: 9,
+  /** Chance per row that a wall changes thickness by one tile. */
+  wallWander: 0.5,
+  channelWidth: 4,
+  /** Largest sideways move of the channel centre per row, in tiles. */
+  channelWander: 0.8,
+  channelMargin: 5,
+  ledgeChance: 0.15,
+  ledgeLengthMin: 3,
+  ledgeLengthMax: 11,
+  airPocketSpacing: 250,
+  airPocketRadius: 14,
+  /** No creature spawns above this depth. */
+  safeDepth: 140,
+  plantHeightMin: 10,
+  plantHeightMax: 44,
+};
+
+export const ZONES: Zone[] = [
+  { name: 'shallows', top: 0, bottom: 700 },
+  { name: 'kelp', top: 700, bottom: 1500 },
+  { name: 'abyss', top: 1500, bottom: 2200 },
+  { name: 'lair', top: 2200, bottom: 2400 },
+];
+
+export const ZONE_TABLES: Record<
+  ZoneName,
+  {
+    nodes: Partial<Record<Resource, number>>;
+    enemies: Partial<Record<EnemyKind, number>>;
+    plants: number;
+  }
+> = {
+  shallows: {
+    nodes: { shell: 8, stone: 6, kelp: 4 },
+    enemies: { jellyfish: 4, turtle: 2 },
+    plants: 14,
+  },
+  kelp: {
+    nodes: { shell: 5, stone: 5, kelp: 8, scrap: 5, pearl: 1 },
+    enemies: { jellyfish: 4, turtle: 2, shark: 3 },
+    plants: 22,
+  },
+  abyss: {
+    nodes: { shell: 2, stone: 4, kelp: 2, scrap: 5, pearl: 4 },
+    enemies: { jellyfish: 3, shark: 2, anglerfish: 4 },
+    plants: 6,
+  },
+  lair: { nodes: { pearl: 1 }, enemies: {}, plants: 0 },
+};
+
+export const PLAYER = {
+  radius: 5,
+  hp: 100,
+  speed: 70,
+  oxygen: 100,
+  oxygenDrain: 1.6,
+  oxygenRefill: 80,
+  lowOxygenFraction: 0.25,
+  suffocation: 8,
+  invulnerable: 0.8,
+  collectRadius: 10,
+  lightRadius: 48,
+  lampLightRadius: 80,
+};
+
+export const KNIFE = { damage: 12, reach: 18, cooldown: 0.35 };
+export const HARPOON = { damage: 18, speed: 220, cooldown: 0.55, life: 1.2, radius: 3 };
+export const HIT = { knockback: 12, stun: 0.25 };
+
+export const ARMOUR_FACTOR = 0.6;
+export const TANK_BONUS = 60;
+export const WARD_CHARGES = 3;
+export const SALVE_HEAL = 35;
+
+export const RECIPE_COSTS: Record<RecipeId, Partial<Record<Resource, number>>> = {
+  harpoon: { stone: 3, kelp: 2 },
+  armour: { shell: 5, kelp: 2 },
+  tank: { scrap: 3, shell: 2 },
+  lamp: { scrap: 2, pearl: 1 },
+  ward: { pearl: 3, stone: 2 },
+  salve: { kelp: 2 },
+};
+
+export const TREASURE: Record<Resource, number> = {
+  shell: 20,
+  stone: 10,
+  kelp: 10,
+  scrap: 40,
+  pearl: 150,
+};
+
+/** Radii stay under half a tile, so a body spawned at a tile centre never overlaps terrain. */
+export const ENEMIES = {
+  jellyfish: { hp: 10, damage: 8, points: 100, radius: 5, bobSpeed: 1.5, bobRange: 12 },
+  turtle: {
+    hp: 40,
+    damage: 12,
+    points: 150,
+    radius: 7,
+    disturbRadius: 28,
+    patrolSpeed: 15,
+    patrolRange: 32,
+    speed: 45,
+  },
+  shark: {
+    hp: 45,
+    damage: 18,
+    points: 300,
+    radius: 7,
+    sight: 110,
+    patrolSpeed: 35,
+    patrolRange: 56,
+    speed: 85,
+  },
+  anglerfish: {
+    hp: 30,
+    damage: 22,
+    points: 350,
+    radius: 6,
+    trigger: 64,
+    lungeSpeed: 150,
+    lungeTime: 0.5,
+    rest: 1.4,
+  },
+};
+
+export const TEPPO = {
+  hp: 320,
+  radius: 18,
+  riseSpeed: 200,
+  arriveDistance: 80,
+  speed: 22,
+  hoverDistance: 60,
+  bolt: {
+    count: 3,
+    spread: 0.3,
+    damage: 10,
+    speed: 110,
+    life: 3.5,
+    radius: 3,
+    /** Seconds between volleys, by phase. */
+    interval: [2.2, 1.5],
+  },
+  tether: {
+    interval: [9, 6.5],
+    pull: 55,
+    /** Diver's own swim speed is scaled by this while tethered, so the pull wins. */
+    swimFactor: 0.5,
+    breakDamage: 36,
+    reach: 14,
+  },
+  stun: 2,
+  summons: 2,
+  summonDistance: 48,
+};
+
+export const TIMING = { teppoWarning: 225, teppoArrival: 240, dangerLinger: 4 };
+
+export const SCORE = {
+  depthPerPixel: 1,
+  boss: 5000,
+  perHealth: 10,
+  perSecond: 20,
+  parTime: 300,
+};

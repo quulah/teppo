@@ -1,0 +1,171 @@
+export type Mood = 'calm' | 'danger' | 'boss';
+export type Outcome = 'playing' | 'dead' | 'dragged' | 'victory';
+export type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
+export type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
+export type RecipeId = Upgrade | 'salve';
+export type ZoneName = 'shallows' | 'kelp' | 'abyss' | 'lair';
+export type EnemyKind = 'jellyfish' | 'turtle' | 'shark' | 'anglerfish';
+export type Facing = -1 | 1;
+
+export interface Vec {
+  x: number;
+  y: number;
+}
+
+export interface Input {
+  moveX: -1 | 0 | 1;
+  moveY: -1 | 0 | 1;
+  /** Held: attacks repeat on cooldown. */
+  attack: boolean;
+  /** Edge-triggered: true for one step per key press. */
+  useSalve: boolean;
+}
+
+export interface Zone {
+  name: ZoneName;
+  top: number;
+  bottom: number;
+}
+
+export interface AirPocket {
+  pos: Vec;
+  radius: number;
+}
+
+export interface Plant {
+  /** Bottom centre, resting on terrain. */
+  pos: Vec;
+  zone: ZoneName;
+  height: number;
+}
+
+export interface NodeSpawn {
+  kind: Resource;
+  pos: Vec;
+}
+
+export interface EnemySpawn {
+  kind: EnemyKind;
+  pos: Vec;
+}
+
+export interface World {
+  /** Size in tiles. */
+  width: number;
+  height: number;
+  /** Row-major, 1 = solid. */
+  tiles: Uint8Array;
+  zones: Zone[];
+  start: Vec;
+  airPockets: AirPocket[];
+  plants: Plant[];
+  nodeSpawns: NodeSpawn[];
+  enemySpawns: EnemySpawn[];
+}
+
+export interface Player {
+  pos: Vec;
+  vel: Vec;
+  facing: Facing;
+  hp: number;
+  oxygen: number;
+  oxygenMax: number;
+  lowOxygen: boolean;
+  inventory: Record<Resource, number>;
+  upgrades: Record<Upgrade, boolean>;
+  salves: number;
+  wardCharges: number;
+  /** Seconds of invulnerability left. */
+  invulnerable: number;
+  attackCooldown: number;
+  maxDepth: number;
+}
+
+export interface ResourceNode {
+  kind: Resource;
+  pos: Vec;
+}
+
+export interface Enemy {
+  kind: EnemyKind;
+  pos: Vec;
+  home: Vec;
+  facing: Facing;
+  hp: number;
+  /** Turtle disturbed, shark chasing, anglerfish lunging. */
+  hostile: boolean;
+  /** Anglerfish lunge direction. */
+  vel: Vec;
+  /** Anglerfish: lunge time left while hostile, rest time left otherwise. */
+  timer: number;
+  /** Seconds left of not acting after being hit. */
+  stun: number;
+}
+
+export interface Projectile {
+  from: 'player' | 'teppo';
+  pos: Vec;
+  vel: Vec;
+  damage: number;
+  life: number;
+}
+
+export type TeppoState = 'waiting' | 'rising' | 'fighting' | 'stunned' | 'dead';
+
+export interface Teppo {
+  state: TeppoState;
+  pos: Vec;
+  hp: number;
+  phase: 1 | 2;
+  /** Damage taken since the tether attached; null when not tethered. */
+  tether: { damage: number } | null;
+  warned: boolean;
+  boltTimer: number;
+  tetherTimer: number;
+  stunTimer: number;
+}
+
+export type SimEvent =
+  | { type: 'collect'; pos: Vec; resource: Resource }
+  | { type: 'attack'; pos: Vec; weapon: 'knife' | 'harpoon' }
+  | { type: 'hit'; pos: Vec }
+  | { type: 'hurt'; pos: Vec }
+  | { type: 'kill'; pos: Vec; enemy: EnemyKind }
+  | { type: 'craft'; recipe: RecipeId }
+  | { type: 'lowOxygen' }
+  | { type: 'teppoWarning' }
+  | { type: 'teppoArrives'; pos: Vec }
+  | { type: 'tether'; pos: Vec }
+  | { type: 'tetherBreak'; pos: Vec }
+  | { type: 'phase2'; pos: Vec }
+  | { type: 'victory'; pos: Vec }
+  | { type: 'defeat'; pos: Vec };
+
+export interface GameState {
+  seed: number;
+  /** Seconds of simulated play. */
+  time: number;
+  world: World;
+  player: Player;
+  nodes: ResourceNode[];
+  enemies: Enemy[];
+  projectiles: Projectile[];
+  teppo: Teppo;
+  mood: Mood;
+  /** Seconds the danger mood still lingers. */
+  dangerTimer: number;
+  outcome: Outcome;
+  stats: { treasure: number; kills: number };
+  /** Cleared at the start of each step, filled during it. */
+  events: SimEvent[];
+}
+
+export interface ScoreBreakdown {
+  treasure: number;
+  kills: number;
+  depth: number;
+  boss: number;
+  health: number;
+  speed: number;
+  total: number;
+}
