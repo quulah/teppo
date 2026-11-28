@@ -1,0 +1,31 @@
+[tools]
+node = "26.13.1"
+"npm:@fission-ai/openspec" = "2.0.0"
+
+[tasks.install]
+description = "Install npm dependencies"
+run = "npm install"
+
+[tasks.dev]
+description = "Run the Vite dev server"
+run = "npm run dev -- --host"
+
+[tasks.build]
+description = "Type-check and build the static site into dist/"
+run = "npm run build"
+
+[tasks.lint]
+description = "Type-check and lint"
+run = "npm run lint"
+
+[tasks.test]
+description = "Run unit tests"
+run = "npm test"
+
+[tasks.e2e-setup]
+description = "Install Chromium and its system libraries for Playwright"
+run = "npx playwright install --with-deps chromium"
+
+[tasks.e2e]
+description = "Run the Playwright browser smoke test"
+run = "npm run e2e"
