@@ -64,7 +64,7 @@ export function createEntities(sprites: Sprites): Entities {
         const length = Math.hypot(px - tx, py - ty);
         const dots = Math.floor(length / 3);
         for (let n = 0; n <= dots; n++) {
-          const t = n / dots;
+          const t = dots ? n / dots : 0;
           const wobble = Math.sin(view.time * 12 + n * 0.8) * 1.5;
           ctx.fillStyle = n % 2 === 0 ? '#ffe066' : '#ff9b3d';
           ctx.fillRect(
