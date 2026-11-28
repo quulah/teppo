@@ -1,0 +1,213 @@
+import {
+  ARMOUR_FACTOR,
+  ENEMIES,
+  HARPOON,
+  KNIFE,
+  PLAYER,
+  SALVE_HEAL,
+  TEPPO,
+  TIMING,
+  TREASURE,
+} from './config';
+import { damageEnemy, spawnEnemy, updateEnemies } from './enemies';
+import { createTeppo, damageTeppo, encounterBegun, updateTeppo } from './teppo';
+import type { GameState, Input, Vec } from './types';
+import { generateWorld, isSolid, moveBody } from './world';
+
+export function createGame(seed: number): GameState {
+  const world = generateWorld(seed);
+  return {
+    seed,
+    time: 0,
+    world,
+    player: {
+      pos: { ...world.start },
+      vel: { x: 0, y: 0 },
+      facing: 1,
+      hp: PLAYER.hp,
+      oxygen: PLAYER.oxygen,
+      oxygenMax: PLAYER.oxygen,
+      lowOxygen: false,
+      inventory: { shell: 0, stone: 0, kelp: 0, scrap: 0, pearl: 0 },
+      upgrades: { harpoon: false, armour: false, tank: false, lamp: false, ward: false },
+      salves: 0,
+      wardCharges: 0,
+      invulnerable: 0,
+      attackCooldown: 0,
+      maxDepth: world.start.y,
+    },
+    nodes: world.nodeSpawns.map((n) => ({ kind: n.kind, pos: { ...n.pos } })),
+    enemies: world.enemySpawns.map((e) => spawnEnemy(e.kind, e.pos)),
+    projectiles: [],
+    teppo: createTeppo(world),
+    mood: 'calm',
+    dangerTimer: 0,
+    outcome: 'playing',
+    stats: { treasure: 0, kills: 0 },
+    events: [],
+  };
+}
+
+function near(a: Vec, b: Vec, distance: number): boolean {
+  return Math.hypot(a.x - b.x, a.y - b.y) <= distance;
+}
+
+function die(state: GameState): void {
+  state.player.hp = 0;
+  state.outcome = 'dead';
+  state.events.push({ type: 'defeat', pos: { ...state.player.pos } });
+}
+
+function hurtPlayer(state: GameState, amount: number): void {
+  const p = state.player;
+  if (p.invulnerable > 0) return;
+  p.hp -= amount * (p.upgrades.armour ? ARMOUR_FACTOR : 1);
+  p.invulnerable = PLAYER.invulnerable;
+  state.events.push({ type: 'hurt', pos: { ...p.pos } });
+  if (p.hp <= 0) die(state);
+}
+
+function movePlayer(state: GameState, dt: number, input: Input): void {
+  const p = state.player;
+  const speed = PLAYER.speed * (state.teppo.tether ? TEPPO.tether.swimFactor : 1);
+  const length = Math.hypot(input.moveX, input.moveY) || 1;
+  p.vel.x = (input.moveX / length) * speed;
+  p.vel.y = (input.moveY / length) * speed;
+  moveBody(state.world, p.pos, PLAYER.radius, p.vel.x * dt, p.vel.y * dt);
+  if (input.moveX !== 0) p.facing = input.moveX;
+  p.maxDepth = Math.max(p.maxDepth, p.pos.y);
+  p.invulnerable = Math.max(0, p.invulnerable - dt);
+  p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+}
+
+function breathe(state: GameState, dt: number): void {
+  const p = state.player;
+  if (state.world.airPockets.some((a) => near(a.pos, p.pos, a.radius)))
+    p.oxygen = Math.min(p.oxygenMax, p.oxygen + PLAYER.oxygenRefill * dt);
+  else p.oxygen = Math.max(0, p.oxygen - PLAYER.oxygenDrain * dt);
+
+  const low = p.oxygen < p.oxygenMax * PLAYER.lowOxygenFraction;
+  if (low && !p.lowOxygen) state.events.push({ type: 'lowOxygen' });
+  p.lowOxygen = low;
+
+  if (p.oxygen === 0) {
+    p.hp -= PLAYER.suffocation * dt;
+    if (p.hp <= 0) die(state);
+  }
+}
+
+function collect(state: GameState): void {
+  const p = state.player;
+  state.nodes = state.nodes.filter((node) => {
+    if (!near(node.pos, p.pos, PLAYER.collectRadius)) return true;
+    p.inventory[node.kind]++;
+    state.stats.treasure += TREASURE[node.kind];
+    state.events.push({ type: 'collect', pos: node.pos, resource: node.kind });
+    return false;
+  });
+}
+
+function act(state: GameState, _dt: number, input: Input): void {
+  const p = state.player;
+  if (input.useSalve && p.salves > 0 && p.hp < PLAYER.hp) {
+    p.salves--;
+    p.hp = Math.min(PLAYER.hp, p.hp + SALVE_HEAL);
+  }
+  if (!input.attack || p.attackCooldown > 0) return;
+
+  if (p.upgrades.harpoon) {
+    p.attackCooldown = HARPOON.cooldown;
+    state.projectiles.push({
+      from: 'player',
+      pos: { ...p.pos },
+      vel: { x: p.facing * HARPOON.speed, y: 0 },
+      damage: HARPOON.damage,
+      life: HARPOON.life,
+    });
+    state.events.push({ type: 'attack', pos: { ...p.pos }, weapon: 'harpoon' });
+    return;
+  }
+
+  p.attackCooldown = KNIFE.cooldown;
+  state.events.push({ type: 'attack', pos: { ...p.pos }, weapon: 'knife' });
+  // The arc is the half-disc in front of the diver.
+  const inArc = (pos: Vec, radius: number) =>
+    near(pos, p.pos, KNIFE.reach + radius) && (pos.x - p.pos.x) * p.facing > -radius;
+  for (const enemy of [...state.enemies])
+    if (inArc(enemy.pos, ENEMIES[enemy.kind].radius))
+      damageEnemy(state, enemy, KNIFE.damage, p.facing);
+  if (inArc(state.teppo.pos, TEPPO.radius)) damageTeppo(state, KNIFE.damage);
+}
+
+function updateProjectiles(state: GameState, dt: number): void {
+  const p = state.player;
+  state.projectiles = state.projectiles.filter((shot) => {
+    shot.pos.x += shot.vel.x * dt;
+    shot.pos.y += shot.vel.y * dt;
+    shot.life -= dt;
+    if (shot.life <= 0) return false;
+
+    // Teppo's bolts pass through terrain, as he does.
+    if (shot.from === 'teppo') {
+      if (!near(shot.pos, p.pos, PLAYER.radius + TEPPO.bolt.radius)) return true;
+      hurtPlayer(state, shot.damage);
+      return false;
+    }
+
+    if (isSolid(state.world, shot.pos.x, shot.pos.y)) return false;
+    const enemy = state.enemies.find((e) =>
+      near(e.pos, shot.pos, ENEMIES[e.kind].radius + HARPOON.radius),
+    );
+    if (enemy) {
+      damageEnemy(state, enemy, shot.damage, shot.vel.x);
+      return false;
+    }
+    if (
+      encounterBegun(state.teppo) &&
+      near(state.teppo.pos, shot.pos, TEPPO.radius + HARPOON.radius)
+    ) {
+      damageTeppo(state, shot.damage);
+      return false;
+    }
+    return true;
+  });
+}
+
+function bite(state: GameState): void {
+  for (const enemy of state.enemies) {
+    const c = ENEMIES[enemy.kind];
+    if (enemy.stun <= 0 && near(enemy.pos, state.player.pos, c.radius + PLAYER.radius))
+      hurtPlayer(state, c.damage);
+  }
+}
+
+function updateMood(state: GameState, dt: number): void {
+  const chased = state.enemies.some(
+    (e) => e.hostile && (e.kind === 'shark' || e.kind === 'anglerfish'),
+  );
+  state.dangerTimer = chased ? TIMING.dangerLinger : Math.max(0, state.dangerTimer - dt);
+  if (encounterBegun(state.teppo)) state.mood = 'boss';
+  else state.mood = state.dangerTimer > 0 ? 'danger' : 'calm';
+}
+
+const STAGES: ((state: GameState, dt: number, input: Input) => void)[] = [
+  movePlayer,
+  breathe,
+  collect,
+  act,
+  updateProjectiles,
+  updateEnemies,
+  bite,
+  updateTeppo,
+  updateMood,
+];
+
+export function step(state: GameState, input: Input, dt: number): void {
+  if (state.outcome !== 'playing') return;
+  state.events = [];
+  state.time += dt;
+  for (const stage of STAGES) {
+    stage(state, dt, input);
+    if (state.outcome !== 'playing') return;
+  }
+}
