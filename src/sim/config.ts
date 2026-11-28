@@ -150,7 +150,9 @@ export const ENEMIES = {
 export const TEPPO = {
   hp: 320,
   radius: 18,
-  riseSpeed: 200,
+  /** Health never drops below this: at it he retreats for good. */
+  retreatHp: 10,
+  riseSpeed: 450,
   arriveDistance: 80,
   speed: 22,
   hoverDistance: 60,
@@ -182,6 +184,7 @@ export const TIMING = { teppoWarning: 225, teppoArrival: 240, dangerLinger: 4 };
 export const SCORE = {
   depthPerPixel: 1,
   boss: 5000,
+  ending: { pearl: 10000, friend: 3000 },
   perHealth: 10,
   perSecond: 20,
   parTime: 300,

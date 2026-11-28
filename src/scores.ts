@@ -48,7 +48,10 @@ function isEntry(value: unknown): value is ScoreEntry {
     typeof e.score === 'number' &&
     Number.isFinite(e.score) &&
     e.score >= 0 &&
-    (e.outcome === 'dead' || e.outcome === 'dragged' || e.outcome === 'victory') &&
+    (e.outcome === 'dead' ||
+      e.outcome === 'dragged' ||
+      e.outcome === 'pearl' ||
+      e.outcome === 'friend') &&
     typeof e.date === 'string'
   );
 }

@@ -13,7 +13,8 @@ const ENDINGS: Record<Outcome, string> = {
   playing: '',
   dead: 'LOST TO THE SEA',
   dragged: 'DRAGGED INTO THE DEEPS',
-  victory: 'TEPPO IS DEFEATED',
+  pearl: 'THE PEARL OF INFINITE VALUE',
+  friend: "BRLRLRGGH'H IS FREE",
 };
 
 const CONTROLS: [string, string][] = [
@@ -138,7 +139,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         ENDINGS[state.outcome],
         10,
         10,
-        state.outcome === 'victory' ? UI.good : UI.warn,
+        state.outcome === 'pearl' || state.outcome === 'friend' ? UI.good : UI.warn,
         2,
       );
 

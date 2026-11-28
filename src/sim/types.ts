@@ -1,5 +1,5 @@
 export type Mood = 'calm' | 'danger' | 'boss';
-export type Outcome = 'playing' | 'dead' | 'dragged' | 'victory';
+export type Outcome = 'playing' | 'dead' | 'dragged' | 'pearl' | 'friend';
 export type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 export type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
 export type RecipeId = Upgrade | 'salve';
@@ -104,6 +104,8 @@ export interface Enemy {
   timer: number;
   /** Seconds left of not acting after being hit. */
   stun: number;
+  /** Called by Teppo; removed when he retreats. */
+  summoned?: boolean;
 }
 
 export interface Projectile {
@@ -114,7 +116,7 @@ export interface Projectile {
   life: number;
 }
 
-export type TeppoState = 'waiting' | 'rising' | 'fighting' | 'stunned' | 'dead';
+export type TeppoState = 'waiting' | 'rising' | 'fighting' | 'stunned' | 'gone';
 
 export interface Teppo {
   state: TeppoState;
@@ -139,10 +141,11 @@ export type SimEvent =
   | { type: 'lowOxygen' }
   | { type: 'teppoWarning' }
   | { type: 'teppoArrives'; pos: Vec }
+  | { type: 'teppoRetreats'; pos: Vec }
   | { type: 'tether'; pos: Vec }
   | { type: 'tetherBreak'; pos: Vec }
   | { type: 'phase2'; pos: Vec }
-  | { type: 'victory'; pos: Vec }
+  | { type: 'claim'; pos: Vec; ending: 'pearl' | 'friend' }
   | { type: 'defeat'; pos: Vec };
 
 export interface GameState {
@@ -171,5 +174,6 @@ export interface ScoreBreakdown {
   boss: number;
   health: number;
   speed: number;
+  ending: number;
   total: number;
 }

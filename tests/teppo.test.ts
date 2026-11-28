@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { TEPPO, TILE, TIMING, ZONES } from '../src/sim/config';
+import { SCORE, TEPPO, TILE, TIMING, ZONES } from '../src/sim/config';
+import { spawnEnemy } from '../src/sim/enemies';
 import { scoreBreakdown } from '../src/sim/score';
 import { step } from '../src/sim/step';
 import { damageTeppo } from '../src/sim/teppo';
@@ -143,22 +144,65 @@ describe('the drag', () => {
   });
 });
 
-describe('victory', () => {
-  it('ends the run and awards the boss bonus when Teppo dies', () => {
+describe('the retreat', () => {
+  it('floors Teppo at ten health, sends him away and keeps the run going', () => {
     const state = fight();
     damageTeppo(state, TEPPO.hp);
-    expect(state.teppo.state).toBe('dead');
-    expect(state.outcome).toBe('victory');
-    expect(state.events.some((e) => e.type === 'victory')).toBe(true);
-    expect(scoreBreakdown(state).boss).toBe(5000);
+    expect(state.teppo.hp).toBe(TEPPO.retreatHp);
+    expect(state.teppo.state).toBe('gone');
+    expect(state.teppo.tether).toBeNull();
+    expect(state.outcome).toBe('playing');
+    expect(state.events.some((e) => e.type === 'teppoRetreats')).toBe(true);
+    expect(scoreBreakdown(state).boss).toBe(SCORE.boss);
+  });
+
+  it('calms the mood and ignores further damage', () => {
+    const state = fight();
+    damageTeppo(state, TEPPO.hp);
+    state.events = [];
+    damageTeppo(state, 50);
+    expect(state.teppo.hp).toBe(TEPPO.retreatHp);
+    expect(state.events).toEqual([]);
+    step(state, IDLE, DT);
+    expect(state.mood).toBe('calm');
+  });
+
+  it('never returns', () => {
+    const state = fight();
+    damageTeppo(state, TEPPO.hp);
+    const at = { ...state.teppo.pos };
+    state.time = TIMING.teppoArrival - 1;
+    state.player.pos.y = ZONES[3].top + 10;
+    state.teppo.tetherTimer = 0;
+    state.teppo.boltTimer = 0;
+    const seen = run(state, 10);
+    expect(state.teppo.state).toBe('gone');
+    expect(state.teppo.pos).toEqual(at);
+    expect(state.teppo.tether).toBeNull();
+    expect(state.projectiles).toEqual([]);
+    expect(seen).not.toContain('teppoArrives');
+    expect(seen).not.toContain('tether');
+  });
+
+  it('clears his bolts and summoned sharks, but not other sharks', () => {
+    const state = fight();
+    run(state, TEPPO.bolt.interval[0] + 0.1);
+    damageTeppo(state, TEPPO.hp / 2 + 1);
+    state.enemies.push(spawnEnemy('shark', { x: 8, y: 8 }));
+    expect(state.enemies.filter((e) => e.summoned)).toHaveLength(2);
+    expect(state.projectiles.some((p) => p.from === 'teppo')).toBe(true);
+    damageTeppo(state, TEPPO.hp);
+    expect(state.projectiles.some((p) => p.from === 'teppo')).toBe(false);
+    expect(state.enemies.map((e) => e.summoned)).toEqual([undefined]);
   });
 
   it('is reachable with the knife', () => {
     const state = fight();
     state.player.pos.x = state.teppo.pos.x - 20;
     state.teppo.tetherTimer = 1e6;
-    for (let i = 0; i < 1200 && state.outcome === 'playing'; i++)
+    for (let i = 0; i < 1200 && state.teppo.state !== 'gone'; i++)
       step(state, { ...IDLE, attack: true }, DT);
-    expect(state.outcome).toBe('victory');
+    expect(state.teppo.state).toBe('gone');
+    expect(state.outcome).toBe('playing');
   });
 });

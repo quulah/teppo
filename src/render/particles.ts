@@ -125,7 +125,7 @@ export function createParticles(): Particles {
         case 'phase2':
           burst(event.pos, 30, ['#ff4fd8', '#ff5e5e', '#ffffff'], 90, 1);
           break;
-        case 'victory':
+        case 'claim':
           burst(event.pos, 48, ['#ffe066', '#ffffff', '#5fe0d0', '#ff4fd8'], 100, 1.4);
           break;
         case 'defeat':

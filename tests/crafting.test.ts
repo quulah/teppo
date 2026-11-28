@@ -118,24 +118,34 @@ describe('score', () => {
       boss: 0,
       health: 0,
       speed: 0,
+      ending: 0,
       total: 1864,
     });
   });
 
-  it('adds boss, health and speed bonuses on victory only', () => {
+  it('adds health, speed and ending bonuses on a win only, and the boss bonus once Teppo is gone', () => {
     const state = arena();
     state.stats = { treasure: 230, kills: 400 };
     state.player.maxDepth = 2300;
     state.player.hp = 40;
     state.time = 200;
-    const lost = scoreBreakdown({ ...state, outcome: 'dragged' }).total;
-    state.outcome = 'victory';
+    state.teppo.state = 'gone';
+    const lost = scoreBreakdown({ ...state, outcome: 'dragged' });
+    expect(lost.boss).toBe(SCORE.boss);
+    expect(lost.health + lost.speed + lost.ending).toBe(0);
+
+    state.outcome = 'pearl';
     const won = scoreBreakdown(state);
-    expect(won.boss).toBe(SCORE.boss);
     expect(won.health).toBe(400);
     expect(won.speed).toBe(2000);
-    expect(won.total).toBe(230 + 400 + 2300 + 5000 + 400 + 2000);
-    expect(won.total).toBeGreaterThan(lost);
+    expect(won.ending).toBe(SCORE.ending.pearl);
+    expect(won.total).toBe(230 + 400 + 2300 + 5000 + 400 + 2000 + 10000);
+
+    state.outcome = 'friend';
+    const friend = scoreBreakdown(state);
+    expect(friend.ending).toBe(SCORE.ending.friend);
+    expect(won.total).toBeGreaterThan(friend.total);
+    expect(friend.total).toBeGreaterThan(lost.total);
 
     state.time = 400;
     expect(scoreBreakdown(state).speed).toBe(0);

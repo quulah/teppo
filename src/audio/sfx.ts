@@ -3,7 +3,7 @@ import { noise, tone } from './synth';
 
 const MIN_GAP = 0.04;
 const MAX_VOICES = 12;
-const ALWAYS_PLAY = new Set<SimEvent['type']>(['victory', 'defeat', 'teppoArrives']);
+const ALWAYS_PLAY = new Set<SimEvent['type']>(['claim', 'defeat', 'teppoArrives', 'teppoRetreats']);
 
 const PICKUP_FREQ: Record<Exclude<Resource, 'pearl'>, number> = {
   shell: 784,
@@ -247,7 +247,9 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     });
     return 1.6;
   },
-  victory(ctx, dest, t) {
+  teppoRetreats: (ctx, dest, t, e) =>
+    EFFECTS.teppoArrives(ctx, dest, t, { type: 'teppoArrives', pos: e.pos }),
+  claim(ctx, dest, t) {
     FANFARE.forEach((freq, i) => {
       const start = t + i * 0.12;
       tone(ctx, dest, { type: 'triangle', freq, start, dur: 0.3, gain: 0.16 });

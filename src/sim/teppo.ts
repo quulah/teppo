@@ -19,7 +19,7 @@ export function createTeppo(world: World): Teppo {
 }
 
 export function encounterBegun(teppo: Teppo): boolean {
-  return teppo.state !== 'waiting' && teppo.state !== 'rising';
+  return teppo.state !== 'waiting' && teppo.state !== 'rising' && teppo.state !== 'gone';
 }
 
 function arrive(state: GameState): void {
@@ -63,12 +63,12 @@ function summonSharks(state: GameState): void {
     const x = t.pos.x + (i % 2 === 0 ? 1 : -1) * TEPPO.summonDistance;
     const spot = isSolid(state.world, x, t.pos.y) ? state.player.pos : { x, y: t.pos.y };
     // Tile centres are always clear of neighbouring terrain.
-    state.enemies.push(
-      spawnEnemy('shark', {
-        x: (Math.floor(spot.x / TILE) + 0.5) * TILE,
-        y: (Math.floor(spot.y / TILE) + 0.5) * TILE,
-      }),
-    );
+    const shark = spawnEnemy('shark', {
+      x: (Math.floor(spot.x / TILE) + 0.5) * TILE,
+      y: (Math.floor(spot.y / TILE) + 0.5) * TILE,
+    });
+    shark.summoned = true;
+    state.enemies.push(shark);
   }
 }
 
@@ -131,7 +131,7 @@ export function updateTeppo(state: GameState, dt: number): void {
       }
       break;
     }
-    case 'dead':
+    case 'gone':
       break;
   }
 }
@@ -141,12 +141,13 @@ export function damageTeppo(state: GameState, amount: number): void {
   if (t.state !== 'fighting' && t.state !== 'stunned') return;
   t.hp -= amount;
   state.events.push({ type: 'hit', pos: { ...t.pos } });
-  if (t.hp <= 0) {
-    t.hp = 0;
-    t.state = 'dead';
+  if (t.hp <= TEPPO.retreatHp) {
+    t.hp = TEPPO.retreatHp;
+    t.state = 'gone';
     t.tether = null;
-    state.outcome = 'victory';
-    state.events.push({ type: 'victory', pos: { ...t.pos } });
+    state.projectiles = state.projectiles.filter((shot) => shot.from !== 'teppo');
+    state.enemies = state.enemies.filter((enemy) => !enemy.summoned);
+    state.events.push({ type: 'teppoRetreats', pos: { ...t.pos } });
     return;
   }
   if (t.tether) {

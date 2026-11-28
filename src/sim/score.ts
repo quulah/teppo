@@ -2,12 +2,14 @@ import { SCORE } from './config';
 import type { GameState, ScoreBreakdown } from './types';
 
 export function scoreBreakdown(state: GameState): ScoreBreakdown {
-  const won = state.outcome === 'victory';
+  const { outcome } = state;
+  const won = outcome === 'pearl' || outcome === 'friend';
   const { treasure, kills } = state.stats;
   const depth = Math.floor(state.player.maxDepth * SCORE.depthPerPixel);
-  const boss = won ? SCORE.boss : 0;
+  const boss = state.teppo.state === 'gone' ? SCORE.boss : 0;
   const health = won ? Math.floor(state.player.hp * SCORE.perHealth) : 0;
   const speed = won ? Math.floor(Math.max(0, SCORE.parTime - state.time) * SCORE.perSecond) : 0;
+  const ending = won ? SCORE.ending[outcome] : 0;
   return {
     treasure,
     kills,
@@ -15,6 +17,7 @@ export function scoreBreakdown(state: GameState): ScoreBreakdown {
     boss,
     health,
     speed,
-    total: treasure + kills + depth + boss + health + speed,
+    ending,
+    total: treasure + kills + depth + boss + health + speed + ending,
   };
 }

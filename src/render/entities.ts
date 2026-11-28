@@ -82,7 +82,7 @@ export function createEntities(sprites: Sprites): Entities {
           : teppo.phase === 2
             ? sprites.teppo.enraged
             : sprites.teppo.normal;
-      if (teppo.state === 'dead') ctx.globalAlpha = 0.6;
+      if (teppo.state === 'gone') ctx.globalAlpha = 0.6;
       drawSprite(ctx, look, tx, ty, teppoFacing(state));
       ctx.globalAlpha = 1;
     },
