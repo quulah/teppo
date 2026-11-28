@@ -27,6 +27,7 @@ Add `?seed=N` to the URL to fix the world seed.
 | F (hold)      | Interact                 |
 | P / Esc       | Pause                    |
 | M             | Mute                     |
+| H             | Help (pauses)            |
 
 ## Design
 
