@@ -9,15 +9,51 @@ export interface Audio {
   toggleMute(): boolean;
 }
 
-/** Silent placeholder. */
+const MUTE_RAMP = 0.08;
+
+interface Engine {
+  ctx: AudioContext;
+  master: GainNode;
+}
+
+function createEngine(muted: boolean): Engine {
+  const ctx = new AudioContext();
+  const master = ctx.createGain();
+  master.gain.value = muted ? 0 : 1;
+  const limiter = ctx.createDynamicsCompressor();
+  master.connect(limiter);
+  limiter.connect(ctx.destination);
+  return { ctx, master };
+}
+
 export function createAudio(): Audio {
+  let supported = typeof AudioContext !== 'undefined';
   let muted = false;
+  let engine: Engine | null = null;
+
   return {
-    resume() {},
+    resume() {
+      if (!engine && supported) {
+        try {
+          engine = createEngine(muted);
+        } catch {
+          supported = false;
+        }
+      }
+      if (engine?.ctx.state === 'suspended') engine.ctx.resume().catch(() => {});
+    },
     setMood() {},
     handle() {},
     toggleMute() {
       muted = !muted;
+      if (engine) {
+        const { gain } = engine.master;
+        const now = engine.ctx.currentTime;
+        // Anchor first so the ramp starts from the current value, not the last scheduled one.
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(gain.value, now);
+        gain.linearRampToValueAtTime(muted ? 0 : 1, now + MUTE_RAMP);
+      }
       return muted;
     },
   };
