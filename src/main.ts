@@ -98,7 +98,7 @@ function onKey({ code, key }: KeyPress, now: number): void {
     }
     case 'score':
       if (!screen.entering) {
-        if (confirm) startRun();
+        if (confirm && now - runEndedAt >= NAME_ENTRY_DELAY_MS) startRun();
       } else if (code === 'Escape') screen.entering = false;
       else if (now - runEndedAt < NAME_ENTRY_DELAY_MS) break;
       else if (code === 'Enter') submitName(screen);
