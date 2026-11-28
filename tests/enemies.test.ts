@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARMOUR_FACTOR, ENEMIES, INK, PLAYER, TILE } from '../src/sim/config';
 import { damageEnemy, spawnEnemy } from '../src/sim/enemies';
 import { step } from '../src/sim/step';
-import type { GameState, InkCloud, Vec } from '../src/sim/types';
+import type { GameState, InkCloud, Input, Vec } from '../src/sim/types';
 import { generateWorld, zoneAt } from '../src/sim/world';
 import { DT, IDLE, arena, setSolid } from './helpers';
 
@@ -247,41 +247,72 @@ describe('minor threats', () => {
     expect(shark.hostile).toBe(true);
   });
 
-  it('shark backs off directly away from the diver after a bite', () => {
-    const state = arena();
-    const { x, y } = state.player.pos;
-    const shark = spawnEnemy('shark', { x: x + 12, y });
-    state.enemies = [shark];
-    step(state, IDLE, DT);
-    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.shark.damage);
-    expect(shark.flee).toBeGreaterThan(0);
+  describe('shark chewing', () => {
+    const contact = ENEMIES.shark.radius + PLAYER.radius;
 
-    const steps = Math.round((ENEMIES.shark.backOff - 0.2) / DT);
-    for (let i = 0; i < steps; i++) {
-      const gap = shark.pos.x - x;
-      step(state, IDLE, DT);
-      expect(shark.pos.x - x).toBeGreaterThanOrEqual(gap);
-      expect(shark.pos.y).toBe(y);
+    function chewing() {
+      const state = arena();
+      const { x, y } = state.player.pos;
+      const shark = spawnEnemy('shark', { x: x + 12, y });
+      state.enemies = [shark];
+      return { state, shark, x, y };
     }
-    expect(shark.pos.x - x).toBeGreaterThan(ENEMIES.shark.speed * (ENEMIES.shark.backOff - 0.4));
-    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.shark.damage);
 
-    for (let i = 0; i < Math.round(0.4 / DT); i++) step(state, IDLE, DT);
-    expect(shark.flee).toBeLessThanOrEqual(0);
-  });
+    it('keeps biting at the invulnerability interval without backing off', () => {
+      const { state, shark, x, y } = chewing();
+      state.player.hp = 10000;
+      let bites = 0;
+      let hp = state.player.hp;
+      for (let i = 0; i < Math.round(6 / DT); i++) {
+        step(state, IDLE, DT);
+        if (state.player.hp < hp) bites++;
+        hp = state.player.hp;
+        expect(Math.hypot(shark.pos.x - x, shark.pos.y - y)).toBeLessThanOrEqual(contact);
+        expect(shark.flee).toBe(0);
+        expect(shark.hostile).toBe(true);
+      }
+      expect(bites).toBeGreaterThanOrEqual(6);
+    });
 
-  it('shark backing off stays inside its territory', () => {
-    const state = arena();
-    const { x, y } = state.player.pos;
-    const shark = spawnEnemy('shark', { x: x + 12, y });
-    state.enemies = [shark];
-    shark.spawn = { x: x + 12 - ENEMIES.shark.territory + 5, y };
-    step(state, IDLE, DT);
-    expect(shark.flee).toBeGreaterThan(0);
-    for (let i = 0; i < 40; i++) step(state, IDLE, DT);
-    expect(
-      Math.hypot(shark.pos.x - shark.spawn.x, shark.pos.y - shark.spawn.y),
-    ).toBeLessThanOrEqual(ENEMIES.shark.territory + 1e-6);
+    it('never gives up while bites keep landing', () => {
+      const { state, shark } = chewing();
+      state.player.hp = 10000;
+      for (let i = 0; i < Math.round(20 / DT); i++) {
+        step(state, IDLE, DT);
+        expect(shark.hostile).toBe(true);
+      }
+    });
+
+    it('loses interest once the diver swims away', () => {
+      const { state, shark } = chewing();
+      state.player.hp = 10000;
+      for (let i = 0; i < Math.round(2 / DT); i++) step(state, IDLE, DT);
+      const away: Input = { ...IDLE, moveX: -1 };
+      let t = 0;
+      while (shark.hostile && t < 20 / DT) {
+        step(state, away, DT);
+        t++;
+      }
+      expect(shark.hostile).toBe(false);
+      expect(t * DT).toBeLessThanOrEqual(ENEMIES.shark.maxChase);
+      const gap = Math.abs(shark.pos.x - shark.spawn.x);
+      for (let i = 0; i < Math.round(3 / DT); i++) step(state, IDLE, DT);
+      expect(Math.abs(shark.pos.x - shark.spawn.x)).toBeLessThan(gap);
+    });
+
+    it.each([
+      ['knife', 14, 3],
+      ['harpoon', 36, 1],
+    ])('dies to the %s while chewing', (_name, damage, blows) => {
+      const { state, shark } = chewing();
+      state.player.hp = 10000;
+      for (let i = 0; i < blows; i++) {
+        step(state, IDLE, DT);
+        damageEnemy(state, shark, damage, 1);
+        shark.stun = 0;
+      }
+      expect(state.enemies).not.toContain(shark);
+    });
   });
 
   describe('squid', () => {

@@ -140,8 +140,8 @@ export const ENEMIES = {
     maxChase: 8,
     /** Seconds after giving up during which it ignores the diver. */
     calmDown: 4,
-    /** Seconds of swimming away after a bite. */
-    backOff: 1.0,
+    /** Every bite extends the chase to at least this many seconds. */
+    chewTime: 3,
     /** Radius around its spawn point that it never leaves while chasing. */
     territory: 170,
     /** Seconds of not closing in on home while returning before it re-homes where it is. */
