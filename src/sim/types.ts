@@ -196,6 +196,8 @@ export interface GameState {
   /** Seconds the danger mood still lingers. */
   dangerTimer: number;
   outcome: Outcome;
+  /** Set by the test loadout; such runs are not recorded. */
+  cheated: boolean;
   stats: { treasure: number; kills: number };
   /** Cleared at the start of each step, filled during it. */
   events: SimEvent[];

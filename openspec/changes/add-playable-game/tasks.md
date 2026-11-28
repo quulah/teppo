@@ -85,5 +85,5 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 10. Hidden test code (after 9a, 9b and 9c have merged)
 
-- [ ] 10.1 Sim: cheat loadout function (all upgrades, ample materials, salves, ward uses, full health and oxygen, teleport to open water above the gate), `cheated` flag on the state, tests
+- [x] 10.1 Sim: cheat loadout function (all upgrades, ample materials, salves, ward uses, full health and oxygen, teleport to open water above the gate), `cheated` flag on the state, tests
 - [ ] 10.2 Main: code entry buffer (swallow keys after +, cancel on mismatch), skip board entry for cheated runs, test-run marker on the score screen; no mention in help, README or on-screen text
