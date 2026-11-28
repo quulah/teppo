@@ -1,12 +1,12 @@
 import type { ScoreEntry } from '../scores';
 import type { Screen } from '../screen';
-import { RECIPE_COSTS, TIMING } from '../sim/config';
+import { RECIPE_COSTS } from '../sim/config';
 import { RECIPES, canCraft, isOwned } from '../sim/crafting';
 import type { GameState, Outcome, Resource } from '../sim/types';
 import type { Sprites } from './atlas';
 import type { Font } from './font';
 import { UI } from './palette';
-import { clock, dim, panel } from './ui';
+import { dim, panel } from './ui';
 import { HEIGHT, WIDTH, type View } from './view';
 
 const ENDINGS: Record<Outcome, [string, string]> = {
@@ -93,7 +93,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         font.draw(ctx, action, 74, 72 + i * ROW, UI.text);
       });
       font.draw(ctx, 'DIVE, GATHER, CRAFT.', 16, 126, UI.dim);
-      font.draw(ctx, `TEPPO COMES AT ${clock(TIMING.teppoArrival)}.`, 16, 126 + ROW, UI.warn);
+      font.draw(ctx, 'SOMETHING WAITS IN THE DEEPS.', 16, 126 + ROW, UI.warn);
 
       board(ctx, entries, 176, 72, null);
       prompt(ctx, view, 'PRESS ENTER TO DIVE', HEIGHT - 18);
@@ -137,6 +137,9 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         else if (recipe.id === 'salve')
           font.drawRight(ctx, `HAVE ${state.player.salves}`, 292, y + 2, UI.dim);
       });
+      ctx.fillStyle = UI.panelEdge;
+      ctx.fillRect(22, 138, 276, 1);
+      font.draw(ctx, RECIPES[selection].usage, 24, 142, UI.text);
       font.draw(ctx, 'UP/DOWN SELECT   ENTER CRAFT   E CLOSE', 24, 154, UI.dim);
     },
 

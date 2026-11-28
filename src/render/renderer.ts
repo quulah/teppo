@@ -3,10 +3,13 @@ import { TILE } from '../sim/config';
 import type { GameState } from '../sim/types';
 import { buildSprites } from './atlas';
 import { createEntities } from './entities';
+import { createFish } from './fish';
 import { createFont } from './font';
 import { drawGateDark, drawGateHint } from './gate';
+import { createCraftNotice, drawReminder } from './guidance';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
+import { createInkTracker, createInkWisps } from './ink';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
 import { drawPlants } from './plants';
@@ -37,7 +40,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const hud = createHud(font, sprites);
   const screens = createScreens(font, sprites);
   const retreat = createRetreatTracker();
+  const fish = createFish();
+  const inkTracker = createInkTracker();
+  const inkWisps = createInkWisps();
+  const craftNotice = createCraftNotice();
   const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
+  let ink = 0;
   let lastTime = performance.now() / 1000;
 
   function placeCamera(state: GameState): void {
@@ -63,6 +71,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     const { world } = state;
     terrain.drawBackground(ctx, view, world);
     lighting.drawRays(ctx, view, world);
+    fish.draw(ctx, view);
     drawPlants(ctx, view, world, false);
     terrain.drawTerrain(ctx, view, world);
 
@@ -87,8 +96,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     particles.draw(ctx, view);
 
     ctx.imageSmoothingEnabled = true;
-    lighting.drawDarkness(ctx, view, state);
+    lighting.drawDarkness(ctx, view, state, ink);
     ctx.imageSmoothingEnabled = false;
+    fish.drawGlow(ctx, view);
+    inkWisps.draw(ctx, view.time, ink);
     drawGateDark(ctx, view, state);
     entities.drawPearl(ctx, view, state);
     entities.drawDiver(ctx, view, state);
@@ -113,9 +124,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       lastTime = now;
       view.time = now;
       view.retreat = retreat.update(state, dt);
+      ink = inkTracker.update(state, dt);
       ctx.imageSmoothingEnabled = false;
 
       placeCamera(state);
+      fish.update(state, view, dt);
+      craftNotice.update(state, dt, screen.kind === 'playing');
       if (screen.kind === 'title') {
         drawBackdrop(state);
         return screens.title(ctx, view, screen.board);
@@ -133,6 +147,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
           hud.draw(ctx, view, state);
           drawCageProgress(ctx, view, state);
           drawLairHints(ctx, font, state);
+          drawReminder(ctx, font, state);
+          craftNotice.draw(ctx, font);
           return drawGateHint(ctx, font, state);
       }
     },

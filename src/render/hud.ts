@@ -48,6 +48,11 @@ export function createHud(font: Font, sprites: Sprites): Hud {
       );
       font.draw(ctx, String(Math.ceil(player.oxygen)), BAR_X + 3, 15, '#ffffff');
 
+      const harpoon = player.upgrades.harpoon;
+      panel(ctx, 2, 27, 50, 11);
+      icon(ctx, harpoon ? sprites.harpoon : sprites.knife, 5, 28);
+      font.draw(ctx, harpoon ? 'HARPOON' : 'KNIFE', 17, 30, harpoon ? UI.good : UI.text);
+
       panel(ctx, WIDTH - 84, 2, 82, 23);
       font.drawRight(ctx, `${Math.floor(player.pos.y / PIXELS_PER_METRE)}M`, WIDTH - 5, 5, UI.text);
       font.drawRight(ctx, clock(state.time), WIDTH - 5, 12, UI.dim);
@@ -79,10 +84,15 @@ export function createHud(font: Font, sprites: Sprites): Hud {
         font.drawRight(ctx, String(Math.max(0, Math.ceil(teppo.hp))), 226, 4, UI.dim);
         bar(ctx, 93, 10, 134, 5, teppo.hp / TEPPO.hp, teppo.phase === 2 ? '#ff4fd8' : UI.boss);
       } else if (teppo.state !== 'gone' && state.time >= TIMING.teppoWarning) {
-        const seconds = Math.max(0, Math.ceil(TIMING.teppoArrival - state.time));
-        panel(ctx, 100, 28, 120, 21);
-        font.drawCentred(ctx, 'TEPPO COMES', WIDTH / 2, 31, blink ? UI.warn : '#ffffff', 2);
-        font.drawCentred(ctx, `IN ${seconds}S`, WIDTH / 2, 42, UI.dim);
+        panel(ctx, 70, 28, 180, 16);
+        font.drawCentred(
+          ctx,
+          'SOMETHING STIRS BELOW',
+          WIDTH / 2,
+          31,
+          blink ? UI.warn : '#ffffff',
+          2,
+        );
       }
     },
   };
