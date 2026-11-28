@@ -2,6 +2,7 @@ import { PLAYER, TILE } from '../sim/config';
 import type { GameState, World } from '../sim/types';
 import { zoneBlend } from './depth';
 import { TEPPO_TIP, lairFloor, teppoFacing, teppoVisible } from './entities';
+import { CLOUD_FX } from './inkclouds';
 import { INK_FX } from './ink';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
 import { LURE, diverLamp } from './sprites';
@@ -169,8 +170,16 @@ export function createLighting(): Lighting {
         add(pocket.pos.x, pocket.pos.y, pocket.radius * 1.8, 0.35, '191, 233, 255', 0.12);
       for (const shot of state.projectiles)
         if (shot.from === 'teppo') add(shot.pos.x, shot.pos.y, 26, 0.9, '255, 79, 216', 0.4);
-        else if (shot.from === 'enemy') add(shot.pos.x, shot.pos.y, 16, 0.6, '155, 79, 201', 0.3);
         else add(shot.pos.x, shot.pos.y, 12, 0.5, '255, 255, 255', 0.15);
+      for (const cloud of state.inkClouds)
+        add(
+          cloud.pos.x,
+          cloud.pos.y,
+          cloud.radius * CLOUD_FX.glow.radius,
+          CLOUD_FX.glow.strength,
+          CLOUD_FX.glow.colour,
+          CLOUD_FX.glow.strength,
+        );
       if (teppoVisible(state, view)) {
         const glow = state.teppo.phase === 2 ? '255, 79, 216' : '95, 224, 208';
         const face = teppoFacing(state);

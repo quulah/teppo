@@ -11,6 +11,7 @@ import { drawHelpHint } from './help';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
 import { createInkTracker, createInkWisps } from './ink';
+import { createInkClouds } from './inkclouds';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
 import { drawPlants } from './plants';
@@ -44,6 +45,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const fish = createFish();
   const inkTracker = createInkTracker();
   const inkWisps = createInkWisps();
+  const inkClouds = createInkClouds();
   const craftNotice = createCraftNotice();
   const view: View = { camX: 0, camY: 0, time: 0, retreat: 0, diverPitch: 0 };
   let ink = 0;
@@ -93,6 +95,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     entities.drawTeppo(ctx, view, state);
     entities.drawProjectiles(ctx, view, state, alpha);
     drawPlants(ctx, view, world, true);
+    inkClouds.draw(ctx, view, state);
 
     particles.update(state, view, dt);
     particles.drawMotes(ctx, view);

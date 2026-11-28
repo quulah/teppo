@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { INK_FX, stepInk } from '../src/render/ink';
 import { PALETTE } from '../src/render/palette';
-import {
-  INK,
-  KNIFE,
-  SQUID_IDLE_FRAMES,
-  SQUID_JET_FRAMES,
-  squidFrames,
-} from '../src/render/sprites';
+import { CLOUD_FX, cloudFade, puffCircle, puffLayout } from '../src/render/inkclouds';
+import { KNIFE, SQUID_IDLE_FRAMES, SQUID_JET_FRAMES, squidFrames } from '../src/render/sprites';
 
 const DT = 1 / 60;
 
 describe('squid grids', () => {
   it('has jet and idle frames as rectangular palette grids', () => {
     expect(squidFrames()).toHaveLength(SQUID_JET_FRAMES + SQUID_IDLE_FRAMES);
-    for (const rows of [...squidFrames(), INK, KNIFE]) {
+    for (const rows of [...squidFrames(), KNIFE]) {
       expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
       for (const ch of rows.join('')) expect(ch === '.' || ch in PALETTE).toBe(true);
     }
@@ -41,5 +36,38 @@ describe('ink strength', () => {
   it('does not jump when ink is refreshed mid ease-out', () => {
     const level = stepInk(0.4, 4.5, DT);
     expect(level - 0.4).toBeLessThanOrEqual(DT / INK_FX.ramp + 1e-9);
+  });
+});
+
+describe('ink cloud puffs', () => {
+  it('lays out the same puffs for the same seed and different ones otherwise', () => {
+    expect(puffLayout(7)).toEqual(puffLayout(7));
+    expect(puffLayout(7)).not.toEqual(puffLayout(8));
+  });
+
+  it('has a puff count within bounds', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const { length } = puffLayout(seed);
+      expect(length).toBeGreaterThanOrEqual(CLOUD_FX.minPuffs);
+      expect(length).toBeLessThanOrEqual(CLOUD_FX.maxPuffs);
+    }
+  });
+
+  it('keeps every puff inside the cloud radius as it ages', () => {
+    for (let seed = 1; seed < 40; seed++)
+      for (const radius of [4, 12, 20])
+        for (const age of [0, 1, 3]) {
+          for (const puff of puffLayout(seed)) {
+            const c = puffCircle(puff, radius, age);
+            expect(Math.hypot(c.x, c.y) + c.r).toBeLessThanOrEqual(radius + 1e-9);
+          }
+        }
+  });
+
+  it('dissolves over the last quarter of life only', () => {
+    expect(cloudFade(0, 3)).toBe(1);
+    expect(cloudFade(2.25, 3)).toBe(1);
+    expect(cloudFade(2.625, 3)).toBeCloseTo(0.5);
+    expect(cloudFade(3, 3)).toBe(0);
   });
 });

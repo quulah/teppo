@@ -21,8 +21,6 @@ const SQUID_FLEE_PULSE = 10;
 const SQUID_WAVE = 2.5;
 /** Flipper sweep per frame index: up, level, down, level. */
 const KICK_CYCLE = [0, 1, 2, 1];
-const INK_WAKE = '#7a3fb0';
-const WAKE_DOTS = 3;
 
 /** Trident tip relative to Teppo's centre when he faces right. */
 export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
@@ -225,23 +223,7 @@ export function createEntities(sprites: Sprites): Entities {
         const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
         if (shot.from === 'player')
           drawRotated(ctx, sprites.spear, 0, Math.atan2(shot.vel.y, shot.vel.x), x, y);
-        else if (shot.from === 'teppo') drawSprite(ctx, sprites.bolt, x, y, 1);
-        else {
-          const speed = Math.hypot(shot.vel.x, shot.vel.y) || 1;
-          ctx.fillStyle = INK_WAKE;
-          for (let n = 1; n <= WAKE_DOTS; n++) {
-            ctx.globalAlpha = 0.7 - n * 0.2;
-            const wobble = Math.sin(view.time * 14 + n * 2) * 1.2;
-            ctx.fillRect(
-              Math.round(x - (shot.vel.x / speed) * n * 4 - (shot.vel.y / speed) * wobble),
-              Math.round(y - (shot.vel.y / speed) * n * 4 + (shot.vel.x / speed) * wobble),
-              n < 3 ? 2 : 1,
-              n < 3 ? 2 : 1,
-            );
-          }
-          ctx.globalAlpha = 1;
-          drawSprite(ctx, sprites.ink, x, y, 1);
-        }
+        else drawSprite(ctx, sprites.bolt, x, y, 1);
       }
     },
   };

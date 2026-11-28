@@ -7,7 +7,6 @@ import {
   ALERT_SWAP,
   BOLT,
   HARPOON,
-  INK,
   KNIFE,
   NODES,
   SALVE,
@@ -56,7 +55,6 @@ export interface Sprites {
   harpoon: Sprite;
   spear: Rotated;
   knife: Sprite;
-  ink: Sprite;
   bolt: Sprite;
   salve: Sprite;
   ward: Sprite;
@@ -146,7 +144,6 @@ export function buildSprites(): Sprites {
     harpoon: buildSprite(HARPOON),
     spear: buildRotated([spearGrid()], SPEAR_STEPS),
     knife: buildSprite(KNIFE),
-    ink: buildSprite(INK),
     bolt: buildSprite(BOLT),
     salve: buildSprite(SALVE),
     ward: buildSprite(WARD),

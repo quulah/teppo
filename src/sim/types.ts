@@ -125,7 +125,7 @@ export interface Enemy {
 }
 
 export interface Projectile {
-  from: 'player' | 'teppo' | 'enemy';
+  from: 'player' | 'teppo';
   pos: Vec;
   vel: Vec;
   damage: number;

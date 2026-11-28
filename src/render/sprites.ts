@@ -448,6 +448,4 @@ export function squidFrames(): string[][] {
   });
 }
 
-export const INK = ['..PPP..', '.PuuuP.', 'PuUUuuP', 'PuUuuuP', 'PuuuukP', '.PkkkP.', '..PPP..'];
-
 export const KNIFE = ['..kkkkk..', 'OOkWWWWWk', '..kkkkk..'];
