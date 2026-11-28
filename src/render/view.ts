@@ -11,4 +11,6 @@ export interface View {
   retreat: number;
   /** Drawn pitch of the diver, radians clockwise for a right-facing sprite; the lamp follows it. */
   diverPitch: number;
+  /** Drawn tilt of Teppo, radians clockwise for a right-facing sprite; his hand and eyes follow it. */
+  teppoPitch: number;
 }

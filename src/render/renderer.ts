@@ -47,7 +47,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const inkWisps = createInkWisps();
   const inkClouds = createInkClouds();
   const craftNotice = createCraftNotice();
-  const view: View = { camX: 0, camY: 0, time: 0, retreat: 0, diverPitch: 0 };
+  const view: View = { camX: 0, camY: 0, time: 0, retreat: 0, diverPitch: 0, teppoPitch: 0 };
   let ink = 0;
   /** Scene captured when help opens; help redraws over it so nothing animates behind the panel. */
   let frozen: HTMLCanvasElement | null = null;
@@ -110,6 +110,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     inkWisps.draw(ctx, view.time, ink);
     drawGateDark(ctx, view, state);
     entities.drawPearl(ctx, view, state);
+    entities.drawTeppoFx(ctx, view, state, alpha);
+    particles.drawRopes(ctx, view);
     entities.drawDiver(ctx, view, state);
   }
 

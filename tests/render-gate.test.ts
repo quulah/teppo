@@ -38,6 +38,7 @@ describe('deep gate', () => {
       time: 0,
       retreat: 0,
       diverPitch: 0,
+      teppoPitch: 0,
     };
     const dark = stubContext();
     drawGateDark(dark.ctx, view, at(WORLD.gateDepth, false));

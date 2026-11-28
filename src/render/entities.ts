@@ -1,10 +1,19 @@
-import { ENEMIES, PLAYER, TILE } from '../sim/config';
-import type { GameState } from '../sim/types';
-import { DIVER_STEPS, drawRotated, drawSprite, type Sprites } from './atlas';
+import { ENEMIES, PLAYER, TEPPO, TILE } from '../sim/config';
+import type { GameState, Vec } from '../sim/types';
+import { DIVER_STEPS, TEPPO_STEPS, drawRotated, drawSprite, type Sprites } from './atlas';
 import { hash } from './hash';
 import { createTracker } from './motion';
 import { RETREAT_SINK } from './retreat';
 import { clamp, easeAngle, snapAngle } from './rotate';
+import {
+  aimAlpha,
+  drawRope,
+  frayFraction,
+  ropePoints,
+  ropeShape,
+  ropeTension,
+  type RopeShape,
+} from './rope';
 import { CAGE_SIZE, SHARK_OPEN_FRAME, SQUID_JET_FRAMES, TEPPO_SIZE } from './sprites';
 import { HEIGHT, type View } from './view';
 
@@ -25,8 +34,24 @@ const SQUID_WAVE = 2.5;
 /** Flipper sweep per frame index: up, level, down, level. */
 const KICK_CYCLE = [0, 1, 2, 1];
 
-/** Trident tip relative to Teppo's centre when he faces right. */
+/** Points relative to Teppo's centre when he faces right and is level. */
 export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
+export const TEPPO_HAND = { x: 14, y: 0 };
+export const TEPPO_EYES: Vec[] = [
+  { x: -2, y: -13.5 },
+  { x: 3, y: -13.5 },
+];
+const TILT_MAX = 18 * DEG;
+const TILT_SPEED = 40;
+const UNDULATE = 6 * DEG;
+const FACE_SPEED = 4;
+const AIM_LENGTH = 220;
+const GHOSTS = [
+  { gap: 9, alpha: 0.4 },
+  { gap: 18, alpha: 0.26 },
+  { gap: 27, alpha: 0.14 },
+];
+const EYE_NEAR = 260;
 
 export function teppoVisible(state: GameState, view: View): boolean {
   if (state.teppo.state === 'gone') return view.retreat < 1;
@@ -34,13 +59,44 @@ export function teppoVisible(state: GameState, view: View): boolean {
   return state.teppo.state !== 'waiting' || state.player.pos.y > lair.top - HEIGHT;
 }
 
+/** Faces where he swims, or at the diver while holding still. */
+export function teppoFacing(state: GameState): -1 | 1 {
+  const { vel, pos } = state.teppo;
+  if (Math.abs(vel.x) > FACE_SPEED) return vel.x < 0 ? -1 : 1;
+  return state.player.pos.x < pos.x ? -1 : 1;
+}
+
+/** World position of a right-facing offset from Teppo's centre, following his facing and tilt. */
+export function teppoPoint(state: GameState, view: View, off: Vec): Vec {
+  const face = teppoFacing(state);
+  const cos = Math.cos(view.teppoPitch);
+  const sin = Math.sin(view.teppoPitch);
+  return {
+    x: state.teppo.pos.x + face * (off.x * cos - off.y * sin),
+    y: state.teppo.pos.y + off.x * sin + off.y * cos,
+  };
+}
+
+/** 0 far from the diver to 1 beside him. */
+export function teppoProximity(state: GameState): number {
+  const { pos } = state.teppo;
+  const d = Math.hypot(state.player.pos.x - pos.x, state.player.pos.y - pos.y);
+  return clamp(1 - d / EYE_NEAR, 0, 1);
+}
+
+/** 0..1 through a windup of `kind`, else 0. */
+export function windupProgress(state: GameState, kind: 'spear' | 'lunge'): number {
+  const action = state.teppo.action;
+  if (action?.kind !== kind || action.phase !== 'windup') return 0;
+  const total = kind === 'spear' ? TEPPO.spear.windup : TEPPO.lunge.windup;
+  return clamp(1 - action.timer / total, 0, 1);
+}
+
+const teppoGlow = (state: GameState) => (state.teppo.phase === 2 ? '#ff4fd8' : '#5fe0d0');
+
 /** The cage's feet and the pearl's underside rest on the floor half a tile below their positions. */
 export function lairFloor(pos: { y: number }): number {
   return pos.y + TILE / 2;
-}
-
-export function teppoFacing(state: GameState): -1 | 1 {
-  return state.player.pos.x < state.teppo.pos.x ? -1 : 1;
 }
 
 export interface Entities {
@@ -50,6 +106,8 @@ export interface Entities {
   drawNodes(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawEnemies(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawTeppo(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  /** Drawn after the darkness pass: ropes, telegraphs, his eyes and trident flare glow rather than being lit. */
+  drawTeppoFx(ctx: CanvasRenderingContext2D, view: View, state: GameState, alpha: number): void;
   drawDiver(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   /** Eases the diver's pitch and sets `view.diverPitch`; call before lighting reads it. Safe to repeat within a frame. */
   trackDiver(view: View, state: GameState): void;
@@ -60,6 +118,7 @@ export function createEntities(sprites: Sprites): Entities {
   const diverTracks = createTracker();
   const squidTracks = createTracker();
   const sharkTracks = createTracker();
+  const teppoTracks = createTracker();
 
   function trackDiver(view: View, state: GameState) {
     const { player } = state;
@@ -177,35 +236,133 @@ export function createEntities(sprites: Sprites): Entities {
 
     drawTeppo(ctx, view, state) {
       if (!teppoVisible(state, view)) return;
-      const { teppo, player } = state;
+      const { teppo } = state;
       const gone = teppo.state === 'gone';
       const tx = teppo.pos.x - view.camX;
       const ty = teppo.pos.y - view.camY + (gone ? view.retreat * RETREAT_SINK : 0);
-      if (teppo.tether) {
-        const px = player.pos.x - view.camX;
-        const py = player.pos.y - view.camY;
-        const length = Math.hypot(px - tx, py - ty);
-        const dots = Math.floor(length / 3);
-        for (let n = 0; n <= dots; n++) {
-          const t = dots ? n / dots : 0;
-          const wobble = Math.sin(view.time * 12 + n * 0.8) * 1.5;
-          ctx.fillStyle = n % 2 === 0 ? '#ffe066' : '#ff9b3d';
-          ctx.fillRect(
-            Math.round(tx + (px - tx) * t + wobble),
-            Math.round(ty + (py - ty) * t),
-            2,
-            2,
-          );
-        }
-      }
+      const track = teppoTracks.update(teppo, teppo.pos, view.time);
+      const target =
+        -clamp(teppo.vel.y / TILT_SPEED, -1, 1) * TILT_MAX + Math.sin(view.time * 2.4) * UNDULATE;
+      track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
+      view.teppoPitch = snapAngle(track.angle, TEPPO_STEPS);
       const look =
         teppo.state === 'stunned'
           ? sprites.teppo.stunned
           : teppo.phase === 2
             ? sprites.teppo.enraged
             : sprites.teppo.normal;
-      if (gone) ctx.globalAlpha = 1 - view.retreat;
-      drawSprite(ctx, look, tx, ty, teppoFacing(state));
+      const face = teppoFacing(state);
+      const fade = gone ? 1 - view.retreat : 1;
+      const action = teppo.action;
+      if (action?.kind === 'lunge' && action.phase === 'active')
+        for (const ghost of GHOSTS) {
+          ctx.globalAlpha = ghost.alpha * fade;
+          drawRotated(
+            ctx,
+            look,
+            0,
+            view.teppoPitch,
+            tx - action.aim.x * ghost.gap,
+            ty - action.aim.y * ghost.gap,
+            face,
+          );
+        }
+      ctx.globalAlpha = fade;
+      drawRotated(ctx, look, 0, view.teppoPitch, tx, ty, face);
+      ctx.globalAlpha = 1;
+    },
+
+    drawTeppoFx(ctx, view, state, alpha) {
+      if (!teppoVisible(state, view)) return;
+      const { teppo, player } = state;
+      const gone = teppo.state === 'gone';
+      const fade = gone ? 1 - view.retreat : 1;
+      const hand = teppoPoint(state, view, TEPPO_HAND);
+      const glow = teppoGlow(state);
+      const dot = (p: Vec, colour: string, a: number, w = 1, h = 1) => {
+        ctx.globalAlpha = a * fade;
+        ctx.fillStyle = colour;
+        ctx.fillRect(Math.round(p.x - view.camX), Math.round(p.y - view.camY), w, h);
+      };
+      const rope = (to: Vec, shape: RopeShape, fray: number, glint = false) => {
+        ctx.globalAlpha = fade;
+        drawRope(ctx, ropePoints(hand, to, shape, view.time), view.camX, view.camY, fray, glint);
+      };
+
+      for (const shot of state.projectiles) {
+        if (shot.from !== 'teppo' || shot.kind !== 'spear') continue;
+        const speed = Math.hypot(shot.vel.x, shot.vel.y) || 1;
+        const tail = {
+          x: shot.pos.x + shot.vel.x * alpha * STEP - (shot.vel.x / speed) * 7,
+          y: shot.pos.y + shot.vel.y * alpha * STEP - (shot.vel.y / speed) * 7,
+        };
+        rope(tail, { sag: 4, wobble: 1.5, speed: 9 }, 0);
+      }
+
+      if (teppo.tether) {
+        const { phase, timer, hacks } = teppo.tether;
+        const tension = ropeTension(phase, timer);
+        const glint = phase === 'reel' && Math.floor(view.time * 14) % 2 === 0;
+        rope(player.pos, ropeShape(tension), frayFraction(hacks, TEPPO.rope.hacks), glint);
+      }
+
+      const spear = windupProgress(state, 'spear');
+      const lunge = windupProgress(state, 'lunge');
+      if (spear > 0 && teppo.action) {
+        const { aim, timer } = teppo.action;
+        const a = aimAlpha(timer, TEPPO.spear.windup, view.time);
+        for (let s = 8; s < AIM_LENGTH; s += 2) {
+          const fadeOut = 1 - (0.75 * s) / AIM_LENGTH;
+          const p = { x: hand.x + aim.x * s, y: hand.y + aim.y * s };
+          dot(p, s % 8 < 2 ? '#ffffff' : glow, a * fadeOut);
+          dot({ x: p.x - aim.y, y: p.y + aim.x }, glow, a * fadeOut * 0.4);
+          dot({ x: p.x + aim.y, y: p.y - aim.x }, glow, a * fadeOut * 0.4);
+        }
+      }
+      if (lunge > 0) {
+        const radius = 34 - 12 * lunge + 2 * Math.sin(view.time * 24);
+        const points = 36;
+        const spin = Math.floor(view.time * 12);
+        for (let i = 0; i < points; i++) {
+          if ((i + spin) % 3 === 2) continue;
+          const angle = (i / points) * Math.PI * 2;
+          dot(
+            {
+              x: teppo.pos.x + Math.cos(angle) * radius,
+              y: teppo.pos.y + Math.sin(angle) * radius * 1.2,
+            },
+            i % 2 === 0 ? '#ff5e5e' : '#ffe066',
+            0.55 + 0.45 * lunge,
+            2,
+            2,
+          );
+        }
+      }
+
+      const near = teppoProximity(state);
+      const blinking = teppo.state === 'waiting' && view.time % 4.3 < 0.12;
+      if ((teppo.state === 'waiting' || lunge > 0) && !blinking) {
+        const strength = lunge > 0 ? 1 : 0.3 + 0.7 * near;
+        const eye = lunge > 0 ? '#ff5e5e' : '#ffe066';
+        for (const off of TEPPO_EYES) {
+          const p = teppoPoint(state, view, off);
+          dot({ x: p.x - 1, y: p.y - 1 }, eye, 0.25 * strength, 3, 3);
+          dot({ x: p.x - 0.5, y: p.y - 0.5 }, lunge > 0 ? '#ffffff' : '#fff2a8', strength, 1, 1);
+          dot({ x: p.x - 0.5, y: p.y + 0.5 }, eye, strength, 1, 1);
+        }
+      }
+
+      const flare = Math.max(spear, lunge);
+      const tip = teppoPoint(state, view, TEPPO_TIP);
+      if (teppo.state === 'waiting')
+        dot({ x: tip.x - 0.5, y: tip.y }, glow, 0.25 + 0.5 * near, 1, 2);
+      if (flare > 0) {
+        const reach = 1 + Math.round(3 * flare);
+        const pulse = 0.6 + 0.4 * Math.sin(view.time * 40);
+        dot({ x: tip.x - 1, y: tip.y - 1 }, glow, 0.35 * pulse, 3, 3);
+        dot({ x: tip.x - reach, y: tip.y }, '#ffffff', pulse, reach * 2 + 1, 1);
+        dot({ x: tip.x, y: tip.y - reach }, '#ffffff', pulse, 1, reach * 2 + 1);
+      }
       ctx.globalAlpha = 1;
     },
 
@@ -231,7 +388,11 @@ export function createEntities(sprites: Sprites): Entities {
         const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
         if (shot.from === 'player')
           drawRotated(ctx, sprites.spear, 0, Math.atan2(shot.vel.y, shot.vel.x), x, y);
-        else drawSprite(ctx, sprites.bolt, x, y, 1);
+        else if (shot.kind === 'spear') {
+          const set =
+            state.teppo.phase === 2 ? sprites.teppoSpear.enraged : sprites.teppoSpear.normal;
+          drawRotated(ctx, set, 0, Math.atan2(shot.vel.y, shot.vel.x), x, y);
+        } else drawSprite(ctx, sprites.bolt, x, y, 1);
       }
     },
   };

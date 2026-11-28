@@ -93,6 +93,25 @@ export function spearGrid(): string[] {
 
 export const BOLT = ['..kkk..', '.kmMmk.', 'kmMWMmk', 'kMWWWMk', 'kmMWMmk', '.kmMmk.', '..kkk..'];
 
+/** Teppo's thrown trident pointing right, outlined after rotation; `c`/`C` swap to magenta when enraged. */
+export function teppoSpearGrid(): string[] {
+  const g = new PixGrid(15, 7);
+  g.line(0, 3, 11, 3, 'O');
+  for (let x = 2; x < 11; x += 3) g.set(x, 3, 'y');
+  g.set(0, 2, 'C');
+  g.set(0, 4, 'C');
+  g.set(1, 2, 'C');
+  g.set(1, 4, 'C');
+  g.line(11, 1, 11, 5, 'c');
+  g.line(11, 1, 14, 1, 'c');
+  g.line(11, 5, 14, 5, 'c');
+  g.line(12, 3, 14, 3, 'c');
+  g.set(14, 1, 'w');
+  g.set(14, 3, 'w');
+  g.set(14, 5, 'w');
+  return g.rows();
+}
+
 export const SALVE = ['..k..', '.kWk.', 'kgggk', 'kgGgk', 'kgGgk', 'kgggk', '.kkk.'];
 
 export const WARD = ['kkkkkkk', 'kcCcCck', 'kcCcCck', 'kCcwcCk', '.kCcCk.', '..kCk..', '...k...'];

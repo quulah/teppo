@@ -23,6 +23,7 @@ import {
   spearGrid,
   squidFrames,
   teppoGrid,
+  teppoSpearGrid,
   turtleGrid,
 } from './sprites';
 
@@ -30,6 +31,7 @@ export const DIVER_STEPS = 24;
 export const SQUID_STEPS = 16;
 export const SHARK_STEPS = 24;
 export const SPEAR_STEPS = 16;
+export const TEPPO_STEPS = 24;
 
 /** Every animation frame pre-rotated to `steps` evenly spaced clockwise angles from 0 (facing right). */
 export interface Rotated {
@@ -54,11 +56,12 @@ export interface Sprites {
   /** HUD icon; flight uses `spear`. */
   harpoon: Sprite;
   spear: Rotated;
+  teppoSpear: { normal: Rotated; enraged: Rotated };
   knife: Sprite;
   bolt: Sprite;
   salve: Sprite;
   ward: Sprite;
-  teppo: { normal: Sprite; enraged: Sprite; stunned: Sprite };
+  teppo: { normal: Rotated; enraged: Rotated; stunned: Rotated };
   pocket: HTMLCanvasElement;
   lair: { pearl: Sprite; cage: Sprite[] };
 }
@@ -94,10 +97,13 @@ export function buildRotated(
   frames: string[][],
   steps: number,
   swap: Record<string, string> = {},
+  outline = true,
 ): Rotated {
   return {
     steps,
-    frames: frames.map((rows) => rotatedVariants(rows, steps).map((v) => buildSprite(v, swap))),
+    frames: frames.map((rows) =>
+      rotatedVariants(rows, steps, outline).map((v) => buildSprite(v, swap)),
+    ),
   };
 }
 
@@ -143,14 +149,18 @@ export function buildSprites(): Sprites {
     },
     harpoon: buildSprite(HARPOON),
     spear: buildRotated([spearGrid()], SPEAR_STEPS),
+    teppoSpear: {
+      normal: buildRotated([teppoSpearGrid()], SPEAR_STEPS),
+      enraged: buildRotated([teppoSpearGrid()], SPEAR_STEPS, { c: 'm', C: 'M' }),
+    },
     knife: buildSprite(KNIFE),
     bolt: buildSprite(BOLT),
     salve: buildSprite(SALVE),
     ward: buildSprite(WARD),
     teppo: {
-      normal: buildSprite(teppo),
-      enraged: buildSprite(teppo, TEPPO_SWAPS.enraged),
-      stunned: buildSprite(teppo, TEPPO_SWAPS.stunned),
+      normal: buildRotated([teppo], TEPPO_STEPS, {}, false),
+      enraged: buildRotated([teppo], TEPPO_STEPS, TEPPO_SWAPS.enraged, false),
+      stunned: buildRotated([teppo], TEPPO_STEPS, TEPPO_SWAPS.stunned, false),
     },
     pocket: pocketSprite(),
     lair: { pearl: buildSprite(pearlGrid()), cage: cageFrames().map((f) => buildSprite(f)) },
