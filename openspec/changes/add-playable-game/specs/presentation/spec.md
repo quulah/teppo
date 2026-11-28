@@ -80,7 +80,11 @@ The HUD SHALL show the diver's current weapon. At the start of a run a brief con
 - **THEN** a short control reminder is visible and fades after several seconds
 
 ### Requirement: Squid ink
-While inked the screen SHALL fade darker and the diver's visible light area SHALL shrink, easing back as the effect ends. Ink SHALL be drawn as a billowing cloud of black puffs that gushes from the squid, grows as it drifts and dissipates, clearly visible against the water and with a faint purple edge.
+While inked the screen SHALL fade to near-black beyond a small hazy area around the diver: close by is seen as through a haze, farther away is almost completely black, so distant creatures such as sharks cannot be seen. The effect SHALL ease in, and ease back as the effect ends. Ink SHALL be drawn as a billowing cloud of black puffs that gushes from the squid, grows as it drifts and dissipates, clearly visible against the water and with a faint purple edge.
+
+#### Scenario: Sharks in the dark
+- **WHEN** the diver is inked and a shark is outside the hazy area
+- **THEN** the shark is not visible until it comes close
 
 #### Scenario: Ink wears off
 - **WHEN** the ink effect ends
