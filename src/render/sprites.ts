@@ -256,3 +256,82 @@ export function fishFrames(grid: string[], tailColumns: number): string[][] {
 }
 
 export const ALERT_SWAP = { x: 'r' };
+
+export const PEARL_SIZE = 16;
+
+export function pearlGrid(): string[] {
+  const g = new PixGrid(PEARL_SIZE, PEARL_SIZE);
+  g.ellipse(8, 8, 6.9, 6.9, 'M');
+  g.ellipse(7.8, 7.8, 6, 6, 'a');
+  g.ellipse(7, 7, 5.2, 5.2, 'W');
+  g.ellipse(5.6, 5.4, 2.6, 2.2, 'w');
+  g.set(10, 10, 'M', 'W');
+  g.set(11, 9, 'a', 'W');
+  g.set(9, 11, 'a', 'W');
+  g.outline();
+  return g.rows();
+}
+
+export const CAGE_SIZE = { w: 20, h: 24 };
+
+/** Two idle frames: the murloc rises a pixel and settles. */
+export function cageFrames(): string[][] {
+  return [0, -1].map((dy) => {
+    const g = new PixGrid(CAGE_SIZE.w, CAGE_SIZE.h);
+    g.poly(
+      [
+        [10, 3 + dy],
+        [6, 8 + dy],
+        [10, 7 + dy],
+        [14, 8 + dy],
+      ],
+      'c',
+    );
+    g.ellipse(10, 16 + dy, 3.6, 4.6, 'C');
+    g.ellipse(10, 17 + dy, 2.2, 3.4, 'c', 'C');
+    g.poly(
+      [
+        [6.5, 15 + dy],
+        [3.5, 12 + dy],
+        [5.5, 18 + dy],
+      ],
+      'c',
+    );
+    g.poly(
+      [
+        [13.5, 15 + dy],
+        [16.5, 12 + dy],
+        [14.5, 18 + dy],
+      ],
+      'c',
+    );
+    g.ellipse(10, 11 + dy, 4.4, 3.8, 'C');
+    g.rect(6, 12 + dy, 6, 13 + dy, 'h', 'C');
+    g.rect(14, 12 + dy, 14, 13 + dy, 'h', 'C');
+    g.ellipse(8, 10 + dy, 2.2, 2.2, 'y');
+    g.ellipse(12, 10 + dy, 2.2, 2.2, 'y');
+    g.ellipse(8, 10 + dy, 1.5, 1.5, 'w');
+    g.ellipse(12, 10 + dy, 1.5, 1.5, 'w');
+    g.set(8, 9 + dy, 'x');
+    g.set(12, 9 + dy, 'x');
+    g.set(9, 13 + dy, 'x');
+    g.set(10, 14 + dy, 'x');
+    g.set(11, 13 + dy, 'x');
+    g.rect(8, 20, 9, 20, 'c');
+    g.rect(11, 20, 12, 20, 'c');
+    g.outline();
+
+    g.rect(0, 21, 19, 23, 'N');
+    g.rect(0, 21, 19, 21, 'n');
+    g.rect(1, 1, 18, 3, 'N');
+    g.rect(1, 1, 18, 1, 'n');
+    g.rect(9, 0, 10, 0, 'n');
+    for (const x of [2, 5, 8, 11, 14, 17]) g.rect(x, 4, x, 20, 'n');
+    g.line(0, 3, 1, 12, 'G');
+    g.line(1, 3, 2, 10, 'g');
+    g.line(1, 12, 4, 17, 'G');
+    g.line(18, 4, 17, 9, 'G');
+    g.line(18, 9, 14, 19, 'g', 'n');
+    return g.rows();
+  });
+}
