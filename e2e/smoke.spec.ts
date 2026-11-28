@@ -98,3 +98,40 @@ test('score flow: die, enter a name, see the board', async ({ page }) => {
   expect(await distinctColours(page)).toBeGreaterThan(8);
   expect(errors).toEqual([]);
 });
+
+test('help overlay freezes the dive and closes again', async ({ page }) => {
+  const errors = await open(page);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(500);
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(300);
+  const open1 = await shot(page, '08-help');
+  await page.waitForTimeout(1500);
+  expect((await shot(page, '08-help-later')).equals(open1)).toBe(true);
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(1000);
+  const resumed = await shot(page, '08-help-closed');
+  expect(resumed.equals(open1)).toBe(false);
+  await page.waitForTimeout(500);
+  expect((await shot(page, '08-help-closed-later')).equals(resumed)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('help opens from the title and closes with escape', async ({ page }) => {
+  const errors = await open(page);
+  await page.keyboard.press('KeyH');
+  await page.waitForTimeout(300);
+  const help = await shot(page, '09-help-title');
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  expect((await shot(page, '09-help-still')).equals(help)).toBe(true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  expect((await shot(page, '09-title-back')).equals(help)).toBe(false);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyP');
+  await page.waitForTimeout(300);
+  await shot(page, '10-paused');
+  expect(errors).toEqual([]);
+});
