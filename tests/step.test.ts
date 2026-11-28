@@ -155,6 +155,47 @@ describe('attack', () => {
     expect(shark.hp).toBe(ENEMIES.shark.hp - HARPOON.damage);
     expect(state.projectiles).toEqual([]);
   });
+
+  describe('harpoon aim', () => {
+    function armed() {
+      const state = arena();
+      state.player.upgrades.harpoon = true;
+      return state;
+    }
+
+    it('fires along facing by default', () => {
+      const state = armed();
+      step(state, { ...IDLE, attack: true }, DT);
+      expect(state.projectiles[0].vel).toEqual({ x: HARPOON.speed, y: 0 });
+    });
+
+    it('fires up after swimming up', () => {
+      const state = armed();
+      step(state, { ...IDLE, moveY: -1 }, DT);
+      step(state, { ...IDLE, attack: true }, DT);
+      expect(state.projectiles[0].vel.x).toBeCloseTo(0);
+      expect(state.projectiles[0].vel.y).toBeCloseTo(-HARPOON.speed);
+    });
+
+    it('fires diagonally at the same speed', () => {
+      const state = armed();
+      step(state, { ...IDLE, moveX: -1, moveY: 1 }, DT);
+      step(state, { ...IDLE, attack: true }, DT);
+      const { vel } = state.projectiles[0];
+      expect(vel.x).toBeLessThan(0);
+      expect(vel.y).toBeGreaterThan(0);
+      expect(Math.hypot(vel.x, vel.y)).toBeCloseTo(HARPOON.speed);
+    });
+
+    it('keeps the knife in front along facing', () => {
+      const state = arena();
+      const { x, y } = state.player.pos;
+      state.enemies = [spawnEnemy('jellyfish', { x: x + 14, y })];
+      step(state, { ...IDLE, moveY: -1, attack: true }, DT);
+      expect(state.player.aim.y).toBe(-1);
+      expect(state.enemies).toEqual([]);
+    });
+  });
 });
 
 describe('damage', () => {

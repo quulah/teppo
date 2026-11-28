@@ -24,6 +24,15 @@ describe('crafting', () => {
     ]);
   });
 
+  it('describes every recipe without naming Teppo', () => {
+    for (const r of RECIPES) {
+      expect(r.usage.length).toBeGreaterThan(0);
+      expect(`${r.name} ${r.effect} ${r.usage}`).not.toMatch(/teppo|drag/i);
+    }
+    expect(RECIPES[0].effect).toBe('SPACE FIRES HARPOONS');
+    expect(RECIPES[4].effect).toBe('WARDS OFF THE DEEP X3');
+  });
+
   it.each(['harpoon', 'armour', 'tank', 'lamp', 'ward'] as const)(
     'crafts %s once, consuming its cost',
     (id) => {

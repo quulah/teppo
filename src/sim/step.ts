@@ -27,6 +27,7 @@ export function createGame(seed: number): GameState {
       pos: { ...world.start },
       vel: { x: 0, y: 0 },
       facing: 1,
+      aim: { x: 1, y: 0 },
       hp: PLAYER.hp,
       oxygen: PLAYER.oxygen,
       oxygenMax: PLAYER.oxygen,
@@ -83,6 +84,8 @@ function movePlayer(state: GameState, dt: number, input: Input): void {
   const length = Math.hypot(input.moveX, input.moveY) || 1;
   p.vel.x = (input.moveX / length) * speed;
   p.vel.y = (input.moveY / length) * speed;
+  if (input.moveX !== 0 || input.moveY !== 0)
+    p.aim = { x: input.moveX / length, y: input.moveY / length };
   const room = p.upgrades.lamp ? Infinity : Math.max(0, WORLD.gateDepth - p.pos.y);
   moveBody(state.world, p.pos, PLAYER.radius, p.vel.x * dt, Math.min(p.vel.y * dt, room));
   if (input.moveX !== 0) p.facing = input.moveX;
@@ -132,7 +135,7 @@ function act(state: GameState, _dt: number, input: Input): void {
     state.projectiles.push({
       from: 'player',
       pos: { ...p.pos },
-      vel: { x: p.facing * HARPOON.speed, y: 0 },
+      vel: { x: p.aim.x * HARPOON.speed, y: p.aim.y * HARPOON.speed },
       damage: HARPOON.damage,
       life: HARPOON.life,
     });

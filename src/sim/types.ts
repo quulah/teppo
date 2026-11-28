@@ -71,6 +71,8 @@ export interface Player {
   pos: Vec;
   vel: Vec;
   facing: Facing;
+  /** Unit vector of the last non-zero movement input; the harpoon flies along it. */
+  aim: Vec;
   hp: number;
   oxygen: number;
   oxygenMax: number;

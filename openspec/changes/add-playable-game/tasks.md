@@ -64,7 +64,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 - [x] 7a.1 Shark: max chase 6 s then 8 s calm-down, back off 2.5 s after a bite; tests
 - [x] 7a.2 Squid enemy: kiting, ink projectile, `player.inked` timer, jet escape, zone tables, danger mood, events `inkSpit` and `inked`; tests
-- [ ] 7a.3 Harpoon aims along the last movement direction (8-way); crafting descriptions rewritten (harpoon says the attack key fires it; tide ward no longer names Teppo); craft notice text exposed for the HUD; tests
+- [x] 7a.3 Harpoon aims along the last movement direction (8-way); crafting descriptions rewritten (harpoon says the attack key fires it; tide ward no longer names Teppo); craft notice text exposed for the HUD; tests
 - [ ] 7b.1 Squid and ink sprites; ink screen effect (fade darker, shrink light, ease out); ambient fish (schools, big fish, zone variety), render-only
 - [ ] 7b.2 Weapon icon in the HUD, start-of-run control reminder, crafting menu usage hints and craft-ready notice, title line and arrival warning without naming Teppo or a countdown
 - [ ] 7c.1 Sounds for ink spit and ink hit
