@@ -88,7 +88,7 @@ export function createEntities(sprites: Sprites): Entities {
 
     drawDiver(ctx, view, state) {
       const { player } = state;
-      if (player.invulnerable > 0 && Math.floor(state.time * 20) % 2 !== 0) return;
+      if (player.hp > 0 && player.invulnerable > 0 && Math.floor(view.time * 20) % 2 !== 0) return;
       drawSprite(
         ctx,
         sprites.diver,
