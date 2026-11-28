@@ -33,7 +33,7 @@ export function drawHelpHint(ctx: CanvasRenderingContext2D, font: Font): void {
 
 export function drawHelpPanel(ctx: CanvasRenderingContext2D, font: Font): void {
   const row = 8;
-  panel(ctx, 12, 8, 296, 164, 0.94);
+  panel(ctx, 12, 8, 296, 164, 1);
   font.draw(ctx, 'HELP', 20, 14, UI.highlight, 2);
 
   let y = 32;
