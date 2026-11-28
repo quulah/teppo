@@ -6,7 +6,7 @@ How Teppo prowls, lunges, tows the diver on a rope spear, and retreats for good 
 ## Requirements
 
 ### Requirement: Teppo comes
-Teppo SHALL wait in the lair at the bottom of the dive site. The encounter SHALL begin when the diver enters the lair, or when the run timer reaches four minutes, whichever is first; in the latter case Teppo SHALL rise to the diver wherever they are. The player SHALL be warned shortly before the timed arrival. Once the encounter begins the mood SHALL be boss until the run ends.
+Teppo SHALL wait in the lair at the bottom of the dive site. The encounter SHALL begin when the diver enters the lair, or when the run timer reaches four minutes, whichever is first; in the latter case Teppo SHALL rise to the diver wherever they are. The player SHALL be warned shortly before the timed arrival. The mood SHALL be boss from the moment Teppo starts rising or the encounter begins, until he retreats or the run ends.
 
 #### Scenario: Reaching the lair
 - **WHEN** the diver enters the lair before four minutes
@@ -15,6 +15,10 @@ Teppo SHALL wait in the lair at the bottom of the dive site. The encounter SHALL
 #### Scenario: Teppo runs out of patience
 - **WHEN** the run timer reaches four minutes and the encounter has not begun
 - **THEN** Teppo travels to the diver and the encounter begins there
+
+#### Scenario: Music while Teppo rises
+- **WHEN** Teppo starts rising toward the diver
+- **THEN** the mood is boss at once, before he arrives
 
 ### Requirement: Teppo prowls
 Before the encounter begins, Teppo SHALL swim slowly around the lair, so that he is a moving presence in the dark and not a fixture. Once the encounter begins he SHALL keep moving: stalking the diver in an orbit at a distance, and lunging.
