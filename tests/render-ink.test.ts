@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INK_FX, stepInk } from '../src/render/ink';
+import { INK_FX, stepInk, veilAlpha } from '../src/render/ink';
 import { PALETTE } from '../src/render/palette';
 import { CLOUD_FX, cloudFade, puffCircle, puffLayout } from '../src/render/inkclouds';
 import { KNIFE, SQUID_IDLE_FRAMES, SQUID_JET_FRAMES, squidFrames } from '../src/render/sprites';
@@ -69,5 +69,33 @@ describe('ink cloud puffs', () => {
     expect(cloudFade(2.25, 3)).toBe(1);
     expect(cloudFade(2.625, 3)).toBeCloseTo(0.5);
     expect(cloudFade(3, 3)).toBe(0);
+  });
+});
+
+describe('ink veil', () => {
+  const dists = Array.from({ length: 80 }, (_, i) => i * 5);
+
+  it('is zero everywhere at strength 0', () => {
+    for (const d of dists) expect(veilAlpha(d, 0)).toBe(0);
+  });
+
+  it('rises monotonically with distance and stays bounded', () => {
+    for (const strength of [0.25, 0.5, 1]) {
+      let last = -1;
+      for (const d of dists) {
+        const a = veilAlpha(d, strength);
+        expect(a).toBeGreaterThanOrEqual(last);
+        expect(a).toBeGreaterThanOrEqual(0);
+        expect(a).toBeLessThanOrEqual(INK_FX.veil.outerAlpha);
+        last = a;
+      }
+    }
+  });
+
+  it('is a faint haze close by and near-opaque far off at full strength', () => {
+    expect(veilAlpha(0, 1)).toBeCloseTo(INK_FX.veil.innerAlpha);
+    expect(veilAlpha(INK_FX.veil.inner.full, 1)).toBeCloseTo(INK_FX.veil.innerAlpha);
+    expect(veilAlpha(INK_FX.veil.outer.full, 1)).toBeCloseTo(INK_FX.veil.outerAlpha);
+    expect(veilAlpha(400, 1)).toBeCloseTo(INK_FX.veil.outerAlpha);
   });
 });

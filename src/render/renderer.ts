@@ -10,7 +10,7 @@ import { createCraftNotice, drawReminder } from './guidance';
 import { drawHelpHint } from './help';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
-import { createInkTracker, createInkWisps } from './ink';
+import { createInkTracker, createInkWisps, drawInkVeil } from './ink';
 import { createInkClouds } from './inkclouds';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
@@ -106,6 +106,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     lighting.drawDarkness(ctx, view, state, ink);
     ctx.imageSmoothingEnabled = false;
     fish.drawGlow(ctx, view);
+    drawInkVeil(ctx, state.player.pos.x - view.camX, state.player.pos.y - view.camY, ink);
     inkWisps.draw(ctx, view.time, ink);
     drawGateDark(ctx, view, state);
     entities.drawPearl(ctx, view, state);

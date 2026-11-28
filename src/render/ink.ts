@@ -8,11 +8,21 @@ export const INK_FX = {
   /** Remaining ink seconds below which the effect eases out. */
   ease: 1,
   /** Extra black over the darkness layer at full strength. */
-  darkness: 0.85,
+  darkness: 0.4,
   /** Fraction of the diver's light radius lost at full strength. */
-  shrink: 0.65,
+  shrink: 0.3,
   /** Fraction of every other light's strength lost at full strength. */
   dimOthers: 0.6,
+  veil: {
+    /** Pixels from the diver where the haze ends and the black begins, at full strength and at strength 0. */
+    inner: { full: 28, none: 130 },
+    outer: { full: 70, none: 260 },
+    /** Veil opacity inside the inner radius and beyond the outer radius, at full strength. */
+    innerAlpha: 0.2,
+    outerAlpha: 0.97,
+    innerColour: [44, 34, 62],
+    outerColour: [0, 0, 0],
+  },
 };
 
 const WISPS = 9;
@@ -40,6 +50,48 @@ export function createInkTracker(): InkTracker {
       return level;
     },
   };
+}
+
+const VEIL_STOPS = 12;
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export function veilRadii(strength: number): { inner: number; outer: number } {
+  const { inner, outer } = INK_FX.veil;
+  return {
+    inner: mix(inner.none, inner.full, strength),
+    outer: mix(outer.none, outer.full, strength),
+  };
+}
+
+/** Veil opacity at `dist` pixels from the diver: faint close by, near-opaque beyond the outer radius, none at strength 0. */
+export function veilAlpha(dist: number, strength: number): number {
+  const { innerAlpha, outerAlpha } = INK_FX.veil;
+  const { inner, outer } = veilRadii(strength);
+  const u = Math.max(0, Math.min(1, (dist - inner) / (outer - inner)));
+  return strength * mix(innerAlpha, outerAlpha, u * u * (3 - 2 * u));
+}
+
+/** Fills the screen with the veil centred on (x, y); the HUD draws afterwards. */
+export function drawInkVeil(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  strength: number,
+): void {
+  if (strength <= 0) return;
+  const { outer } = veilRadii(strength);
+  const { innerColour, outerColour } = INK_FX.veil;
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, outer);
+  for (let i = 0; i <= VEIL_STOPS; i++) {
+    const t = i / VEIL_STOPS;
+    const alpha = veilAlpha(t * outer, strength);
+    const k = alpha / (strength * INK_FX.veil.outerAlpha);
+    const [r, g, b] = innerColour.map((c, n) => Math.round(mix(c, outerColour[n], Math.min(1, k))));
+    gradient.addColorStop(t, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+  }
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
 }
 
 export interface InkWisps {
