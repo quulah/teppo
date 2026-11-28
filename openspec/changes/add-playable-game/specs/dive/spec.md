@@ -76,19 +76,27 @@ The game SHALL include jellyfish (drift, hurt on contact), turtles (passive unti
 
 #### Scenario: Hit and run
 - **WHEN** a shark bites the diver
-- **THEN** it backs off for a moment before it can attack again
+- **THEN** it backs off briefly before it can attack again
+
+#### Scenario: Sharks keep to their territory
+- **WHEN** a shark gives up a chase or reaches the edge of its territory around where it started
+- **THEN** it returns toward its starting area and patrols there
 
 #### Scenario: Squid ink
 - **WHEN** a squid has line of sight to the diver within its sight range
-- **THEN** it keeps its distance and spits ink at the diver at intervals
+- **THEN** it keeps its distance and gushes an ink cloud toward the diver at intervals; the cloud travels, slows, expands and dissipates
 
 #### Scenario: Inked
-- **WHEN** an ink shot hits the diver
-- **THEN** the diver takes light damage and the screen darkens for a few seconds, shrinking the visible area around the diver
+- **WHEN** the diver is inside an ink cloud
+- **THEN** the diver takes light damage once per cloud and the screen darkens for a few seconds, shrinking the visible area around the diver
+
+#### Scenario: Dodging ink
+- **WHEN** the diver swims out of the path of a cloud
+- **THEN** the cloud passes without effect
 
 #### Scenario: Squid jets away
 - **WHEN** the diver comes close to a squid or hits it
-- **THEN** the squid jets away quickly
+- **THEN** the squid jets away quickly and leaves a smaller ink cloud where it was
 
 ### Requirement: Attack
 The diver SHALL start with a short-range knife. Attacks SHALL have a cooldown and face the diver's last horizontal direction. The harpoon gun, once crafted, SHALL replace the knife on the same attack key and fire in the direction the diver last swam, in any of eight directions.

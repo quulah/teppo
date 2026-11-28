@@ -32,6 +32,17 @@ The pearl SHALL glow brightly and the cage SHALL hold a visible murloc. When Tep
 - **WHEN** Teppo retreats
 - **THEN** he fades out of view and the objectives' hints appear
 
+### Requirement: Orientation and animation
+Moving creatures SHALL be drawn rotated toward their direction of travel, so movement looks natural. The diver SHALL swim in a horizontal pose that tilts up and down with the swim direction, up to head-first straight down or up, and SHALL flip left and right; the kick animation SHALL speed up with movement. Squid SHALL point mantle-first along their travel direction with trailing tentacles and a pulsing jet animation, and SHALL hang near-vertically with drifting tentacles when idle. Harpoons SHALL point along their flight direction. Sharks SHALL tilt slightly with their vertical movement. Rotated sprites SHALL stay crisp pixel art with no smoothing.
+
+#### Scenario: Diving head-first
+- **WHEN** the diver swims straight down
+- **THEN** the diver is drawn head down
+
+#### Scenario: Harpoon in flight
+- **WHEN** a harpoon is fired upward
+- **THEN** it is drawn pointing upward
+
 ### Requirement: Ambient wildlife
 Each zone SHALL be populated with harmless fish that swim around without interacting: schools of small fish that scatter when the diver comes near and regroup afterwards, and some larger, slow fish. The species and colours SHALL vary by zone. Fish SHALL stay in open water and SHALL NOT affect gameplay.
 
@@ -69,7 +80,7 @@ The HUD SHALL show the diver's current weapon. At the start of a run a brief con
 - **THEN** a short control reminder is visible and fades after several seconds
 
 ### Requirement: Squid ink
-While inked the screen SHALL fade darker and the diver's visible light area SHALL shrink, easing back as the effect ends. Ink projectiles SHALL be clearly visible.
+While inked the screen SHALL fade darker and the diver's visible light area SHALL shrink, easing back as the effect ends. Ink SHALL be drawn as a billowing cloud of black puffs that gushes from the squid, grows as it drifts and dissipates, clearly visible against the water and with a faint purple edge.
 
 #### Scenario: Ink wears off
 - **WHEN** the ink effect ends
