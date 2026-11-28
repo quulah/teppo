@@ -131,19 +131,19 @@ export const ENEMIES = {
     sight: 90,
     patrolSpeed: 35,
     patrolRange: 56,
-    speed: 60,
+    speed: 64,
     /** Seconds without line of sight before it gives up. */
     giveUp: 3,
     /** Chase ends beyond this distance from the diver. */
     leash: 160,
     /** Seconds of chasing before it gives up regardless of sight. */
-    maxChase: 7,
+    maxChase: 8,
     /** Seconds after giving up during which it ignores the diver. */
-    calmDown: 5,
+    calmDown: 4,
     /** Seconds of swimming away after a bite. */
-    backOff: 1.2,
+    backOff: 1.0,
     /** Radius around its spawn point that it never leaves while chasing. */
-    territory: 150,
+    territory: 170,
     /** Seconds of not closing in on home while returning before it re-homes where it is. */
     stallTime: 1.5,
     /** Closing speed toward home, in px/s, below which a returning shark counts as stalled. */

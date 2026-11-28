@@ -91,7 +91,7 @@ Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 580 ti
 | Salve | heals 35 |
 | Jellyfish | hp 10, 8 damage, 100 points |
 | Turtle | hp 40, 6 damage, disturb radius 28 px, chase speed 30 px/s, gives up after 2 s or 48 px from home, 4 s calm-down, 150 points |
-| Shark | hp 36, 12 damage, sight 90 px, speed 60 px/s, territory radius 150 px around its spawn point (never chases beyond it), gives up after 3 s without sight or after 7 s of chasing (then ignores the diver for 5 s and swims back to its spawn area), backs off for 1.2 s after a bite, 300 points |
+| Shark | hp 36, 12 damage, sight 90 px, speed 64 px/s, territory radius 170 px around its spawn point (never chases beyond it), gives up after 3 s without sight or after 8 s of chasing (then ignores the diver for 4 s and swims back to its spawn area), backs off for 1.0 s after a bite, 300 points |
 | Squid | hp 24, sight 150 px, keeps 70-110 px from the diver, gushes an ink cloud every 2.4 s: launched at 95 px/s, decelerating to about 20, radius growing 4 -> 20 px over 1.2 s, total life 3 s; the diver inside a cloud takes 5 damage once per cloud and is inked 4.5 s (refreshes, does not stack); jets away at 140 px/s for 0.6 s when hit or when the diver is within 36 px, leaving a stationary cloud (radius 16, life 3 s); 250 points; Kelp Forest and Abyss only |
 | Harpoon aim | 8-way along the diver's last non-zero movement direction; defaults to facing |
 | Anglerfish | hp 30, 16 damage, lunge 150 px/s, 350 points |
