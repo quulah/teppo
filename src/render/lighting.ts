@@ -6,6 +6,7 @@ import { CLOUD_FX } from './inkclouds';
 import { INK_FX } from './ink';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
 import { LURE, diverLamp } from './sprites';
+import { decorationFor, inView } from './terrain-deco';
 import { HEIGHT, WIDTH, type View } from './view';
 
 const LIGHT_SIZE = 128;
@@ -203,6 +204,8 @@ export function createLighting(): Lighting {
         add(pearl.pos.x, pearl.pos.y, 20 * pulse, 1, '210, 255, 255', 0.15);
       }
       add(cage.pos.x, lairFloor(cage.pos) - 12, 40 * open, 1, '255, 190, 110', 0.45);
+      for (const p of inView(decorationFor(world).glowing, view.camX, view.camY, WIDTH, HEIGHT, 24))
+        add(p.x + p.w / 2, p.y + p.h / 2, 20, 0.3, p.kind.glow!, 0.16);
 
       const others = 1 - INK_FX.dimOthers * ink;
       for (let i = 0; i < count; i++) {

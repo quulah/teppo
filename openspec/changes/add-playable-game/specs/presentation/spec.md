@@ -43,6 +43,17 @@ Moving creatures SHALL be drawn rotated toward their direction of travel, so mov
 - **WHEN** a harpoon is fired upward
 - **THEN** it is drawn pointing upward
 
+### Requirement: Varied terrain
+Terrain SHALL NOT look like a grid of identical blocks. Rock edges SHALL be irregular and eroded rather than straight tile outlines, and exposed surfaces SHALL carry decoration that varies by zone: sunlit reef in the Shallows (branching, brain and fan coral, anemones, sand), mossy rock with kelp holdfasts, barnacles and tubeworms in the Kelp Forest, dark basalt with glowing mushrooms and crystals in the Abyss, and carved, ruined stone with faint glowing runes in the lair. Decoration SHALL be deterministic for a given world, SHALL NOT change collisions, and SHALL stay crisp pixel art. Glowing decoration SHALL light its surroundings faintly.
+
+#### Scenario: Reef in the Shallows
+- **WHEN** the diver swims past the top of a rock ledge in the Shallows
+- **THEN** coral and anemones grow on the ledge and its edge is irregular
+
+#### Scenario: Same world, same terrain
+- **WHEN** a world is drawn twice from the same seed
+- **THEN** the terrain looks identical
+
 ### Requirement: Ambient wildlife
 Each zone SHALL be populated with harmless fish that swim around without interacting: schools of small fish that scatter when the diver comes near and regroup afterwards, and some larger, slow fish. The species and colours SHALL vary by zone. Fish SHALL stay in open water and SHALL NOT affect gameplay.
 

@@ -1,9 +1,10 @@
 import { TILE } from '../sim/config';
 import type { World } from '../sim/types';
-import { zoneAt, tileSolid } from '../sim/world';
 import { zoneBlend } from './depth';
 import { hash } from './hash';
-import { TERRAIN, WATER, mixColour } from './palette';
+import { DECO_PALETTE, TERRAIN, WATER, mixColour } from './palette';
+import { decorationFor, inView, type Placement } from './terrain-deco';
+import { paintRock } from './terrain-rock';
 import { HEIGHT, WIDTH, type View } from './view';
 
 const RIDGE_WIDTH = 640;
@@ -37,41 +38,86 @@ function ridgeCanvas(height: number, seed: number, colour: string): HTMLCanvasEl
   return c;
 }
 
+const BAND_ROWS = 32;
+const MAX_SWAYING = 60;
+const SWAY_BAND = 2;
+
+const spriteCache = new Map<string, HTMLCanvasElement>();
+
+function spriteFor(p: Placement): HTMLCanvasElement {
+  const key = `${p.kind.id}/${p.variant}/${p.flip}/${p.kind.rock ? p.zone : ''}`;
+  let c = spriteCache.get(key);
+  if (!c) {
+    const rock = TERRAIN[p.zone];
+    const rockColours: Record<string, string> = p.kind.rock
+      ? { '1': rock.light, '2': rock.base, '3': rock.dark }
+      : {};
+    const rows = p.kind.variants[p.variant].map((row) =>
+      p.flip ? [...row].reverse().join('') : row,
+    );
+    c = document.createElement('canvas');
+    c.width = p.w;
+    c.height = p.h;
+    const g = c.getContext('2d')!;
+    rows.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        const colour = rockColours[ch] ?? DECO_PALETTE[ch];
+        if (ch === '.' || !colour) return;
+        g.fillStyle = colour;
+        g.fillRect(x, y, 1, 1);
+      }),
+    );
+    spriteCache.set(key, c);
+  }
+  return c;
+}
+
 function buildTerrain(world: World): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = world.width * TILE;
   c.height = world.height * TILE;
   const g = c.getContext('2d')!;
-  for (let ty = 0; ty < world.height; ty++)
-    for (let tx = 0; tx < world.width; tx++) {
-      if (!tileSolid(world, tx, ty)) continue;
-      const colours = TERRAIN[zoneAt(world, ty * TILE + TILE / 2)];
-      const x = tx * TILE;
-      const y = ty * TILE;
-      g.fillStyle = colours.base;
-      g.fillRect(x, y, TILE, TILE);
-      for (let n = 0; n < 5; n++) {
-        const h = hash(tx * 31 + n, ty);
-        g.fillStyle = h < 0.5 ? colours.light : colours.dark;
-        g.fillRect(
-          x + Math.floor(hash(tx, ty * 7 + n) * (TILE - 1)),
-          y + Math.floor(h * (TILE - 1)),
-          1,
-          1,
-        );
-      }
-      const open = (dx: number, dy: number) =>
-        tx + dx >= 0 && ty + dy >= 0 && tx + dx < world.width && ty + dy < world.height
-          ? !tileSolid(world, tx + dx, ty + dy)
-          : false;
-      g.fillStyle = colours.light;
-      if (open(0, -1)) g.fillRect(x, y, TILE, 2);
-      if (open(-1, 0)) g.fillRect(x, y, 1, TILE);
-      g.fillStyle = colours.dark;
-      if (open(0, 1)) g.fillRect(x, y + TILE - 2, TILE, 2);
-      if (open(1, 0)) g.fillRect(x + TILE - 1, y, 1, TILE);
-    }
+  for (let row0 = 0; row0 < world.height; row0 += BAND_ROWS) {
+    const row1 = Math.min(world.height, row0 + BAND_ROWS);
+    const band = g.createImageData(c.width, (row1 - row0) * TILE);
+    paintRock(world, new Uint32Array(band.data.buffer), row0, row1);
+    g.putImageData(band, 0, row0 * TILE);
+  }
+  for (const p of decorationFor(world).baked) g.drawImage(spriteFor(p), p.x, p.y);
   return c;
+}
+
+/** Same sine sway as the plants: the anchored end stays put, the free end moves most. */
+function drawSwaying(ctx: CanvasRenderingContext2D, view: View, world: World): void {
+  for (const p of inView(
+    decorationFor(world).swaying,
+    view.camX,
+    view.camY,
+    WIDTH,
+    HEIGHT,
+    MAX_SWAYING,
+  )) {
+    const sprite = spriteFor(p);
+    const amplitude = p.h * 0.16;
+    for (let row = 0; row < p.h; row += SWAY_BAND) {
+      const along = p.kind.surface === 'under' ? row / p.h : (p.h - 1 - row) / p.h;
+      const shift = Math.round(
+        Math.sin(view.time * 1.3 + p.phase + along * 1.6) * amplitude * along * along,
+      );
+      const rows = Math.min(SWAY_BAND, p.h - row);
+      ctx.drawImage(
+        sprite,
+        0,
+        row,
+        p.w,
+        rows,
+        p.x - view.camX + shift,
+        p.y - view.camY + row,
+        p.w,
+        rows,
+      );
+    }
+  }
 }
 
 export interface Terrain {
@@ -105,6 +151,7 @@ export function createTerrain(): Terrain {
         built.set(world, canvas);
       }
       ctx.drawImage(canvas, view.camX, view.camY, WIDTH, HEIGHT, 0, 0, WIDTH, HEIGHT);
+      drawSwaying(ctx, view, world);
     },
   };
 }
