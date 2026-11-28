@@ -136,8 +136,8 @@ export function turtleGrid(): string[] {
   return g.rows();
 }
 
-/** `outlined: false` leaves the outline to the rotation step. */
-export function sharkGrid(outlined = true): string[] {
+/** `outlined: false` leaves the outline to the rotation step; `open` swings the lower jaw down on a row of teeth. */
+export function sharkGrid(outlined = true, open = false): string[] {
   const g = new PixGrid(24, 12);
   g.poly(
     [
@@ -184,9 +184,52 @@ export function sharkGrid(outlined = true): string[] {
   g.set(19, 5, 'x');
   g.set(15, 4, 'D');
   g.set(15, 6, 'D');
-  g.set(21, 7, 'w');
+  if (open) {
+    g.rect(16, 0, 23, 11, '.');
+    g.poly(
+      [
+        [15, 4],
+        [18, 1.2],
+        [23.6, 3],
+        [23.6, 5],
+        [15, 6],
+      ],
+      'd',
+    );
+    g.poly(
+      [
+        [15, 5.6],
+        [23.6, 4.8],
+        [23.6, 9.4],
+        [15, 8],
+      ],
+      'R',
+    );
+    g.poly(
+      [
+        [15, 7.6],
+        [23.6, 9],
+        [22.5, 11.8],
+        [15, 9.6],
+      ],
+      'W',
+    );
+    g.set(18, 2, 'x');
+    for (let x = 17; x < 24; x += 2)
+      for (let y = 0; y < 11; y++) {
+        if (g.get(x, y) === 'R' && g.get(x, y - 1) === 'd') g.set(x, y, 'w');
+        if (g.get(x, y) === 'R' && g.get(x, y + 1) === 'W') g.set(x, y, 'w');
+      }
+  } else g.set(21, 7, 'w');
   if (outlined) g.outline();
   return g.rows();
+}
+
+/** Frames 0-1 swim with the mouth shut, frames 2-3 with it open. */
+export const SHARK_OPEN_FRAME = 2;
+
+export function sharkFrames(): string[][] {
+  return [...fishFrames(sharkGrid(false), 5), ...fishFrames(sharkGrid(false, true), 5)];
 }
 
 export function anglerGrid(): string[] {

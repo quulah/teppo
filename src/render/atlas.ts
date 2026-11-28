@@ -19,7 +19,7 @@ import {
   fishFrames,
   jellyfishFrames,
   pearlGrid,
-  sharkGrid,
+  sharkFrames,
   spearGrid,
   squidFrames,
   teppoGrid,
@@ -133,8 +133,8 @@ export function buildSprites(): Sprites {
     },
     rotating: {
       shark: {
-        calm: buildRotated(fishFrames(sharkGrid(false), 5), SHARK_STEPS),
-        alert: buildRotated(fishFrames(sharkGrid(false), 5), SHARK_STEPS, ALERT_SWAP),
+        calm: buildRotated(sharkFrames(), SHARK_STEPS),
+        alert: buildRotated(sharkFrames(), SHARK_STEPS, ALERT_SWAP),
       },
       squid: {
         calm: buildRotated(squidFrames(), SQUID_STEPS),
