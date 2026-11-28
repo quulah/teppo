@@ -31,7 +31,7 @@ Add `?seed=N` to the URL to fix the world seed.
 
 ## Releasing
 
-The game is a static site. `.github/workflows/pages.yml` lints, tests and builds on every push to `main` and deploys `dist/` to GitHub Pages. One-time setup: create the repository, add it as `origin`, push, then in the repository settings set Pages to the "GitHub Actions" source. The site is served at `https://<user>.github.io/<repo>/`.
+The game is a static site. `.github/workflows/pages.yml` lints, tests and builds on every push to `main` and deploys `dist/` to GitHub Pages. Pages must be set to the "GitHub Actions" source in the repository settings. The game is served at <https://quulah.github.io/teppo/>.
 
 ## Design
 
