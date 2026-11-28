@@ -24,6 +24,7 @@ Add `?seed=N` to the URL to fix the world seed.
 | Space         | Attack (aim by swimming) |
 | E             | Craft                    |
 | Q             | Use salve                |
+| F (hold)      | Interact                 |
 | P / Esc       | Pause                    |
 | M             | Mute                     |
 

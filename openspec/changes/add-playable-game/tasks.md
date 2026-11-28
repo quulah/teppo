@@ -48,7 +48,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [x] 5b.1 Diver sprite redesign with kick animation, drawn so the glow does not wash it out
 - [x] 5b.2 Gate presentation: black water beyond the gate depth, hint text when blocked
 - [x] 5b.3 Title backdrop without stray world nodes behind the logo; HUD hidden or dimmed behind the crafting panel; terrain cache sized from the world dimensions
-- [ ] 5.4 Merge, re-run lint, test, build, e2e; review screenshots
+- [x] 5.4 Merge, re-run lint, test, build, e2e; review screenshots
 
 ## 6. Eternal Teppo and the lair objectives (6a sim and UI plumbing first; then 6b render and 6c audio in parallel)
 
@@ -58,4 +58,4 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [x] 6a.4 Enemy density factor 0.6; bot test updated to fight Teppo until he retreats, then claim the pearl; report bot outcomes per seed
 - [x] 6b.1 Pearl, cage and murloc sprites; hints and progress ring; Teppo fades out on retreat; ending headlines on the score screen; board labels
 - [x] 6c.1 Sounds for teppoRetreats and both claim endings; mood returns to calm after retreat
-- [ ] 6.4 Merge, lint, test, build, e2e, review screenshots
+- [x] 6.4 Merge, lint, test, build, e2e, review screenshots
