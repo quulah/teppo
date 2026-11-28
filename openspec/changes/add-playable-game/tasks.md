@@ -27,11 +27,11 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 3. Audio (parallel with 2)
 
-- [ ] 3.1 Context start on first key, master gain, mute
-- [ ] 3.2 Look-ahead scheduler and three mood buses with crossfade
-- [ ] 3.3 Calm, danger and boss pattern sets in one key
-- [ ] 3.4 Sound effects for every `SimEvent`
-- [ ] 3.5 Lint, tests and build pass; only `src/audio/**` changed
+- [x] 3.1 Context start on first key, master gain, mute
+- [x] 3.2 Look-ahead scheduler and three mood buses with crossfade
+- [x] 3.3 Calm, danger and boss pattern sets in one key
+- [x] 3.4 Sound effects for every `SimEvent`
+- [x] 3.5 Lint, tests and build pass; only `src/audio/**` changed
 
 ## 4. Browser smoke test and tuning
 
