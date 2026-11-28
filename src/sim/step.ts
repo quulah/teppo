@@ -8,6 +8,7 @@ import {
   TEPPO,
   TIMING,
   TREASURE,
+  WORLD,
 } from './config';
 import { damageEnemy, spawnEnemy, updateEnemies } from './enemies';
 import { createTeppo, damageTeppo, encounterBegun, updateTeppo } from './teppo';
@@ -73,7 +74,8 @@ function movePlayer(state: GameState, dt: number, input: Input): void {
   const length = Math.hypot(input.moveX, input.moveY) || 1;
   p.vel.x = (input.moveX / length) * speed;
   p.vel.y = (input.moveY / length) * speed;
-  moveBody(state.world, p.pos, PLAYER.radius, p.vel.x * dt, p.vel.y * dt);
+  const room = p.upgrades.lamp ? Infinity : Math.max(0, WORLD.gateDepth - p.pos.y);
+  moveBody(state.world, p.pos, PLAYER.radius, p.vel.x * dt, Math.min(p.vel.y * dt, room));
   if (input.moveX !== 0) p.facing = input.moveX;
   p.maxDepth = Math.max(p.maxDepth, p.pos.y);
   p.invulnerable = Math.max(0, p.invulnerable - dt);
