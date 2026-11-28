@@ -19,6 +19,25 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
   };
 }
 
+/** Whether the enemy keeps the danger mood going. An anglerfish counts while the diver is at its lure, not only mid-lunge. */
+export function threatens(state: GameState, enemy: Enemy): boolean {
+  switch (enemy.kind) {
+    case 'shark':
+    case 'squid':
+      return enemy.hostile;
+    case 'anglerfish': {
+      if (enemy.hostile) return true;
+      const { pos } = state.player;
+      return (
+        Math.hypot(pos.x - enemy.pos.x, pos.y - enemy.pos.y) < ENEMIES.anglerfish.trigger &&
+        lineOfSight(state.world, enemy.pos, pos)
+      );
+    }
+    default:
+      return false;
+  }
+}
+
 /** Called when the enemy's contact hurt the diver. */
 export function onBite(enemy: Enemy): void {
   if (enemy.kind !== 'shark') return;

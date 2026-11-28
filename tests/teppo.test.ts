@@ -55,6 +55,7 @@ describe('Teppo comes', () => {
     state.time = TIMING.teppoArrival;
     step(state, IDLE, DT);
     expect(state.teppo.state).toBe('rising');
+    expect(state.mood).toBe('boss');
     expect(run(state, 50)).toContain('teppoArrives');
     expect(state.teppo.state).toBe('fighting');
     expect(state.mood).toBe('boss');

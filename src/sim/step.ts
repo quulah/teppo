@@ -11,10 +11,11 @@ import {
   TREASURE,
   WORLD,
 } from './config';
-import { damageEnemy, onBite, spawnEnemy, updateEnemies } from './enemies';
+import { damageEnemy, onBite, spawnEnemy, threatens, updateEnemies } from './enemies';
 import { die, hurtPlayer } from './hurt';
 import {
   attachRope,
+  bossMood,
   createTeppo,
   damageTeppo,
   encounterBegun,
@@ -255,11 +256,9 @@ function claim(state: GameState, dt: number, input: Input): void {
 }
 
 function updateMood(state: GameState, dt: number): void {
-  const chased = state.enemies.some(
-    (e) => e.hostile && (e.kind === 'shark' || e.kind === 'anglerfish' || e.kind === 'squid'),
-  );
+  const chased = state.enemies.some((e) => threatens(state, e));
   state.dangerTimer = chased ? TIMING.dangerLinger : Math.max(0, state.dangerTimer - dt);
-  if (encounterBegun(state.teppo)) state.mood = 'boss';
+  if (bossMood(state.teppo)) state.mood = 'boss';
   else state.mood = state.dangerTimer > 0 ? 'danger' : 'calm';
 }
 

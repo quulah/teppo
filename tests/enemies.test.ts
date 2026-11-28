@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARMOUR_FACTOR, ENEMIES, INK, PLAYER, TILE } from '../src/sim/config';
+import { ARMOUR_FACTOR, ENEMIES, INK, PLAYER, TILE, TIMING } from '../src/sim/config';
 import { damageEnemy, spawnEnemy } from '../src/sim/enemies';
 import { step } from '../src/sim/step';
 import type { GameState, InkCloud, Input, Vec } from '../src/sim/types';
@@ -99,9 +99,10 @@ describe('minor threats', () => {
     expect(state.mood).toBe('danger');
 
     state.enemies = [];
-    for (let i = 0; i < 180; i++) step(state, IDLE, DT);
+    const linger = Math.round(TIMING.dangerLinger / DT);
+    for (let i = 0; i < linger - 10; i++) step(state, IDLE, DT);
     expect(state.mood).toBe('danger');
-    for (let i = 0; i < 90; i++) step(state, IDLE, DT);
+    for (let i = 0; i < 20; i++) step(state, IDLE, DT);
     expect(state.mood).toBe('calm');
   });
 
@@ -567,5 +568,45 @@ describe('minor threats', () => {
     expect(state.mood).toBe('danger');
     for (let i = 0; i < 30; i++) step(state, IDLE, DT);
     expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.anglerfish.damage);
+  });
+
+  it('anglerfish keeps the danger mood between lunges while the diver stays at its lure', () => {
+    const state = arena();
+    state.player.hp = 1e6;
+    state.world.airPockets = [{ pos: { ...state.player.pos }, radius: 1000 }];
+    const { x, y } = state.player.pos;
+    const angler = spawnEnemy('anglerfish', { x: x + 50, y });
+    state.enemies = [angler];
+    step(state, IDLE, DT);
+    let lunges = 0;
+    let wasHostile = angler.hostile;
+    for (let i = 0; i < 6 / DT; i++) {
+      step(state, IDLE, DT);
+      if (angler.hostile && !wasHostile) lunges++;
+      wasHostile = angler.hostile;
+      expect(state.mood).toBe('danger');
+    }
+    expect(lunges).toBeGreaterThan(1);
+  });
+
+  it('a resting anglerfish at its lure counts as a threat, one out of reach does not', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const angler = spawnEnemy('anglerfish', { x: x + ENEMIES.anglerfish.trigger - 10, y });
+    angler.timer = 100;
+    state.enemies = [angler];
+    step(state, IDLE, DT);
+    expect(angler.hostile).toBe(false);
+    expect(state.mood).toBe('danger');
+
+    const far = arena();
+    const resting = spawnEnemy('anglerfish', {
+      x: far.player.pos.x + ENEMIES.anglerfish.trigger + 10,
+      y: far.player.pos.y,
+    });
+    resting.timer = 100;
+    far.enemies = [resting];
+    step(far, IDLE, DT);
+    expect(far.mood).toBe('calm');
   });
 });

@@ -255,7 +255,7 @@ export const TEPPO = {
   summonDistance: 48,
 };
 
-export const TIMING = { teppoWarning: 225, teppoArrival: 240, dangerLinger: 4 };
+export const TIMING = { teppoWarning: 225, teppoArrival: 240, dangerLinger: 7 };
 
 export const SCORE = {
   depthPerPixel: 1,

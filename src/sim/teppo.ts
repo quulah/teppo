@@ -44,6 +44,11 @@ export function encounterBegun(teppo: Teppo): boolean {
   return teppo.state !== 'waiting' && teppo.state !== 'rising' && teppo.state !== 'gone';
 }
 
+/** Boss music from the moment Teppo comes for the diver until he retreats. */
+export function bossMood(teppo: Teppo): boolean {
+  return teppo.state === 'rising' || teppo.state === 'fighting' || teppo.state === 'stunned';
+}
+
 function arrive(state: GameState): void {
   const t = state.teppo;
   t.state = 'fighting';
