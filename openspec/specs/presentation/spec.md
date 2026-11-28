@@ -142,7 +142,7 @@ During a dive the HUD SHALL show health, oxygen, depth, run time, score, invento
 - **THEN** the oxygen display flashes
 
 ### Requirement: Adaptive music
-Music SHALL be synthesised at runtime in three moods: calm (slow, ambient) when nothing threatens; danger (faster, percussive, tense) while a shark, squid or anglerfish threatens the diver; boss (energetic techno) from the moment Teppo comes for the diver until he retreats. Moods SHALL crossfade without a hard cut. Danger SHALL linger until no threat has been present for several seconds, so that passing a string of threats gives one continuous danger passage rather than switching back and forth. Danger that returns shortly after fading SHALL continue where it left off rather than restart from its quiet opening. Audio SHALL start only after the first key press, and M SHALL mute and unmute everything.
+Music SHALL be synthesised at runtime in three moods: calm when nothing threatens; danger (faster, percussive, tense) while a shark, squid or anglerfish threatens the diver; boss (energetic techno) from the moment Teppo comes for the diver until he retreats. Calm music SHALL depend on the diver's depth: slow and ambient in the Shallows, slower and gloomier in the Kelp Forest, and dark, low and pulsing in the Abyss and the lair. Moods and depth tracks SHALL crossfade without a hard cut. A diver staying close to a zone border SHALL NOT make the calm music switch back and forth. Danger SHALL linger until no threat has been present for several seconds, so that passing a string of threats gives one continuous danger passage rather than switching back and forth. A track that returns shortly after fading SHALL continue where it left off rather than restart from its opening. Audio SHALL start only after the first key press, and M SHALL mute and unmute everything.
 
 #### Scenario: Shark gives chase
 - **WHEN** a shark starts chasing the diver
@@ -154,11 +154,19 @@ Music SHALL be synthesised at runtime in three moods: calm (slow, ambient) when 
 
 #### Scenario: Clear water
 - **WHEN** no threat has been near the diver for several seconds
-- **THEN** the music crossfades back to calm
+- **THEN** the music crossfades back to the calm track for the diver's depth
 
 #### Scenario: Teppo arrives
 - **WHEN** the encounter begins
 - **THEN** the music crossfades to boss techno and stays there until Teppo retreats or the run ends
+
+#### Scenario: Diving deeper
+- **WHEN** the diver swims from the Shallows into the Kelp Forest and on into the Abyss with no threat near
+- **THEN** the calm music crossfades to the gloomier Kelp Forest track and then to the dark Abyss track
+
+#### Scenario: Hovering at a border
+- **WHEN** the diver bobs up and down just around the border between two zones
+- **THEN** the calm music keeps one track and does not switch back and forth
 
 ### Requirement: Sound effects
 Collecting, attacking, hitting, taking damage, squid ink spits and hits, crafting, low oxygen, Teppo's arrival, Teppo's retreat, each win ending and defeat SHALL each have a distinct synthesised sound.
