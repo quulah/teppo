@@ -9,12 +9,20 @@ import { UI } from './palette';
 import { clock, dim, panel } from './ui';
 import { HEIGHT, WIDTH, type View } from './view';
 
-const ENDINGS: Record<Outcome, string> = {
+const ENDINGS: Record<Outcome, [string, string]> = {
+  playing: ['', ''],
+  dead: ['LOST TO THE SEA', ''],
+  dragged: ['DRAGGED INTO THE DEEPS', ''],
+  pearl: ['THE PEARL OF INFINITE VALUE', 'YOU ARE RICH.'],
+  friend: ["BRLRLRGGH'H IS FREE", 'A FRIEND FOR ALL ETERNITY. STILL POOR.'],
+};
+
+const TAGS: Record<Outcome, string> = {
   playing: '',
-  dead: 'LOST TO THE SEA',
-  dragged: 'DRAGGED INTO THE DEEPS',
-  pearl: 'THE PEARL OF INFINITE VALUE',
-  friend: "BRLRLRGGH'H IS FREE",
+  dead: 'DEAD',
+  dragged: 'DRAGGED',
+  pearl: 'PEARL',
+  friend: 'FRIEND',
 };
 
 const CONTROLS: [string, string][] = [
@@ -43,7 +51,7 @@ export interface Screens {
 
 function boardLine(entry: ScoreEntry, index: number): string {
   const place = String(index + 1).padStart(2);
-  return `${place}. ${entry.name.padEnd(10)} ${String(entry.score).padStart(6)} ${entry.outcome}`;
+  return `${place}. ${entry.name.padEnd(10)} ${String(entry.score).padStart(6)} ${TAGS[entry.outcome]}`;
 }
 
 export function createScreens(font: Font, sprites: Sprites): Screens {
@@ -135,14 +143,10 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
     score(ctx, view, state, screen) {
       const b = screen.breakdown;
       dim(ctx, WIDTH, HEIGHT, 0.82);
-      font.draw(
-        ctx,
-        ENDINGS[state.outcome],
-        10,
-        10,
-        state.outcome === 'pearl' || state.outcome === 'friend' ? UI.good : UI.warn,
-        2,
-      );
+      const won = state.outcome === 'pearl' || state.outcome === 'friend';
+      const [headline, subline] = ENDINGS[state.outcome];
+      font.draw(ctx, headline, 10, 8, won ? UI.good : UI.warn, 2);
+      font.draw(ctx, subline, 10, 22, UI.text);
 
       const rows: [string, number][] = [
         ['TREASURE', b.treasure],
@@ -151,16 +155,17 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         ['TEPPO', b.boss],
         ['HEALTH', b.health],
         ['SPEED', b.speed],
+        ['ENDING', b.ending],
       ];
-      panel(ctx, 8, 32, 128, 80);
+      panel(ctx, 8, 32, 128, 88);
       rows.forEach(([label, value], i) => {
         font.draw(ctx, label, 14, 38 + i * 9, UI.text);
         font.drawRight(ctx, String(value), 130, 38 + i * 9, UI.text);
       });
       ctx.fillStyle = UI.panelEdge;
-      ctx.fillRect(14, 94, 116, 1);
-      font.draw(ctx, 'TOTAL', 14, 99, UI.highlight);
-      font.drawRight(ctx, String(b.total), 130, 99, UI.highlight);
+      ctx.fillRect(14, 103, 116, 1);
+      font.draw(ctx, 'TOTAL', 14, 108, UI.highlight);
+      font.drawRight(ctx, String(b.total), 130, 108, UI.highlight);
 
       board(ctx, screen.board, 176, 32, screen.rank);
 
