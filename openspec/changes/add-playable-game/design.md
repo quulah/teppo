@@ -1,0 +1,121 @@
+## Context
+
+Empty repository. One developer, a static site, a five-minute game. Art and audio must be produced in code because there are no assets and no artist.
+
+## Goals / Non-Goals
+
+**Goals:** playable start to finish; simulation testable without a browser; tuning in one place; rendering and audio replaceable without touching game rules.
+
+**Non-Goals:** engine-grade generality, entity-component systems, mobile, networking, asset pipelines.
+
+## Decisions
+
+### Stack
+TypeScript (strict), Vite, Canvas2D, WebAudio, no runtime dependencies. Vitest for the simulation, Playwright for one browser smoke test, Prettier for formatting. Considered Phaser: rejected because its lighting needs normal maps and its size and API surface outweigh a game this small; a darkness canvas composited over the scene gives the look with a few dozen lines.
+
+### Module layout and the one-way dependency rule
+
+```
+index.html
+src/main.ts            boot, fixed-step loop, screen state machine, wiring
+src/input.ts           keyboard -> Input snapshot
+src/scores.ts          localStorage top ten (validated on read)
+src/sim/config.ts      every tuning number; the only home for balance
+src/sim/rng.ts         seeded PRNG (mulberry32)
+src/sim/types.ts       GameState, Input, SimEvent and entity types
+src/sim/world.ts       generateWorld(seed)
+src/sim/step.ts        createGame(seed), step(state, input, dt)
+src/sim/enemies.ts     minor threat behaviour
+src/sim/teppo.ts       boss behaviour
+src/sim/crafting.ts    recipes, canCraft, craft
+src/sim/score.ts       scoreBreakdown(state)
+src/render/            renderer, sprites, lighting, plants, particles, hud, screens
+src/audio/             music, sfx
+tests/                 Vitest specs for src/sim and src/scores
+e2e/                   Playwright smoke test
+```
+
+`src/sim` imports nothing outside itself and touches no DOM, time or `Math.random`. `render` and `audio` read `GameState` and `SimEvent`s and never mutate state. `main.ts` is the only file that knows all three.
+
+### Simulation contract
+
+```ts
+type Mood = 'calm' | 'danger' | 'boss';
+type Outcome = 'playing' | 'dead' | 'dragged' | 'victory';
+type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
+type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
+
+interface Input {            // held state plus edge-triggered presses for this step
+  moveX: -1 | 0 | 1; moveY: -1 | 0 | 1;
+  attack: boolean; useSalve: boolean;
+}
+
+interface GameState {
+  seed: number; time: number;            // seconds of simulated play
+  world: World;                           // tiles, zone bounds, air pockets, plants (static)
+  player: Player;                         // pos, vel, facing, hp, oxygen, oxygenMax, inventory, upgrades, salves, wardCharges, invulnerable, attackCooldown, maxDepth
+  nodes: ResourceNode[]; enemies: Enemy[]; projectiles: Projectile[];
+  teppo: Teppo;                           // state: 'waiting' | 'rising' | 'fighting' | 'stunned' | 'dead', hp, phase, tether
+  mood: Mood; outcome: Outcome;
+  stats: { treasure: number; kills: number };
+  events: SimEvent[];                     // cleared at the start of each step, filled during it
+}
+
+createGame(seed: number): GameState
+step(state: GameState, input: Input, dt: number): void   // mutates in place; no-op once outcome != 'playing'
+craft(state: GameState, id: RecipeId): boolean
+scoreBreakdown(state: GameState): { treasure; kills; depth; boss; health; speed; total }
+```
+
+`SimEvent` is a discriminated union (`collect`, `attack`, `hit`, `hurt`, `kill`, `craft`, `lowOxygen`, `teppoWarning`, `teppoArrives`, `tether`, `tetherBreak`, `phase2`, `victory`, `defeat`), each carrying a position where one makes sense. It is the only channel from rules to sound and particles.
+
+State is mutated in place: one small game, one owner, and immutable copies of a tile map sixty times a second buy nothing.
+
+### Loop
+Fixed 60 Hz simulation step with an accumulator, capped at 5 steps per frame; rendering once per animation frame. Crafting and pause stop stepping rather than passing a flag into the simulation, which is what makes "time stops" true by construction.
+
+### World
+Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 150 tiles deep (2400 px). Zone bounds by depth: Shallows 0-700, Kelp Forest 700-1500, Abyss 1500-2200, lair 2200-2400. Generation: solid side walls whose thickness wanders by seeded noise, plus ledges and outcrops, then a guaranteed open channel at least 4 tiles wide carved along a wandering centre line; the lair is an open cavern. A flood-fill test asserts reachability for many seeds. Nodes, air pockets (one roughly every 250 px of depth), plants and spawns are placed on free tiles adjacent to terrain by zone tables in `config.ts`.
+
+### Starting balance (all in `config.ts`, to be tuned by play)
+
+| Thing | Value |
+|-------|-------|
+| Diver | hp 100, speed 70 px/s, oxygen 100, drain 1.6/s, suffocation 8 hp/s, invulnerable 0.8 s after a hit |
+| Knife | 12 damage, reach 18 px, cooldown 0.35 s |
+| Harpoon | 18 damage, 220 px/s, cooldown 0.55 s |
+| Armour / tank / lamp | damage x0.6 / oxygen +60 / light radius 48 -> 80 px |
+| Salve | heals 35 |
+| Jellyfish | hp 10, 8 damage, 100 points |
+| Turtle | hp 40, 12 damage, disturb radius 28 px, 150 points |
+| Shark | hp 45, 18 damage, sight 110 px, speed 85 px/s, 300 points |
+| Anglerfish | hp 30, 22 damage, lunge 150 px/s, 350 points |
+| Treasure values | shell 20, stone 10, kelp 10, scrap 40, pearl 150 |
+| Teppo | hp 320; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
+| Timing | Teppo warning at 3:45, arrival at 4:00, danger mood lingers 4 s |
+| Score | depth 1 point/px of max depth; boss 5000; health 10/hp; speed 20 per second under 5:00 |
+
+Oxygen is the pacing lever: a diver who never refills lasts about a minute, so air pockets shape the route.
+
+### Rendering
+Draw order: depth gradient background, parallax rock silhouettes, god rays, plants behind, terrain, nodes, enemies, diver, projectiles, plants in front, particles, darkness layer, HUD. Sprites are small pixel grids (arrays of strings indexed into a shared palette) rasterised once to offscreen canvases at load; left-facing variants by horizontal flip. The darkness layer is an offscreen 320x180 canvas filled with the zone's ambient colour at depth-dependent alpha, with radial gradients punched out by `destination-out` for each light, then drawn over the scene; a second additive pass tints coloured glows. God rays are slanted translucent bands whose length per screen column stops at the first solid tile below the surface, which gives overhang shadows without ray casting. Kelp is a chain of segments, each offset by `sin(time * speed + phase + segmentIndex * k)` scaled by height, so tips move most. Teppo is an original design: crowned, finned, serpent-tailed, with a glowing trident; no reference to any existing game's art.
+
+Renderer interface: `createRenderer(canvas) -> { draw(state, screen, alpha), resize() }` where `screen` is main's UI state (title, playing, crafting with selection, paused, score with board and name entry).
+
+### Audio
+One `AudioContext`, created on the first key press. A look-ahead scheduler (25 ms timer, 100 ms horizon) drives three pattern sets, each on its own gain bus so moods crossfade by ramping gains over about 1.5 s: calm at 70 bpm (detuned sine pads, sparse pentatonic plucks, filtered noise wash), danger at 120 bpm (pulsing low saw, tom pattern, dissonant stabs), boss at 140 bpm (four-on-the-floor kick, offbeat hats, resonant-filter saw bassline, arpeggiated lead). All three stay in one key so crossfades do not clash. Sound effects are short oscillator or noise envelopes triggered from `SimEvent`s.
+
+Audio interface: `createAudio() -> { resume(), setMood(mood), handle(events), toggleMute(): boolean }`.
+
+### Scores
+`localStorage` key `teppo.scores.v1`, JSON array of `{ name, score, outcome, date }`. Reads are validated field by field and anything invalid is dropped; all access is wrapped so a blocked store falls back to memory. Last used name under `teppo.name`.
+
+### Testing
+Vitest: world reachability across seeds, determinism (same seed and inputs give identical state), oxygen and suffocation, collection, each recipe, each enemy's trigger, tether break / ward / drag loss, victory, score formula, score store validation. One scripted full-run test steps a simple bot through five simulated minutes and asserts a terminal outcome with no exceptions. Playwright: load the built site, start a run, hold keys for a few seconds, assert no console errors and a non-blank canvas, save screenshots of title and gameplay. For the smoke test and for manual checking, `?seed=N` fixes the seed.
+
+## Risks / Trade-offs
+
+- Procedural music may sound thin → three buses with distinct tempo and timbre are the minimum; tune by ear after the first playable.
+- Balance is guessed → every number lives in `config.ts`; the bot test only guards against soft-locks, not fun.
+- Art drawn as code is slow to iterate → sprites stay tiny (diver 12x12, shark 24x12, Teppo about 40x56) and share one palette.
+- Darkness could hide hazards unfairly → threats in the Abyss all glow.
