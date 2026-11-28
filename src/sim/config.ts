@@ -6,6 +6,8 @@ export const WORLD = {
   widthTiles: 30,
   heightTiles: 150,
   startDepth: 24,
+  /** Without the dive lamp the diver cannot swim below this depth. */
+  gateDepth: 8400,
   wallMin: 1,
   wallMax: 9,
   /** Chance per row that a wall changes thickness by one tile. */
