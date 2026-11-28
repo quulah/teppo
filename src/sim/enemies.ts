@@ -24,16 +24,16 @@ function patrol(state: GameState, enemy: Enemy, speed: number, range: number, dt
   else if (enemy.pos.x === before) enemy.facing = -enemy.facing as Facing;
 }
 
-function chase(state: GameState, enemy: Enemy, speed: number, dt: number): void {
-  const dx = state.player.pos.x - enemy.pos.x;
-  const dy = state.player.pos.y - enemy.pos.y;
+function swimToward(state: GameState, enemy: Enemy, target: Vec, speed: number, dt: number): void {
+  const dx = target.x - enemy.pos.x;
+  const dy = target.y - enemy.pos.y;
   const dist = Math.hypot(dx, dy) || 1;
   moveBody(
     state.world,
     enemy.pos,
     ENEMIES[enemy.kind].radius,
-    (dx / dist) * speed * dt,
-    (dy / dist) * speed * dt,
+    (dx / dist) * Math.min(speed * dt, dist),
+    (dy / dist) * Math.min(speed * dt, dist),
   );
   if (dx !== 0) enemy.facing = dx > 0 ? 1 : -1;
 }
@@ -59,18 +59,44 @@ export function updateEnemies(state: GameState, dt: number): void {
       }
       case 'turtle': {
         const c = ENEMIES.turtle;
-        if (dist < c.disturbRadius) enemy.hostile = true;
-        if (enemy.hostile) chase(state, enemy, c.speed, dt);
+        // timer: chase time left while hostile, calm-down left otherwise.
+        enemy.timer -= dt;
+        if (!enemy.hostile && enemy.timer <= 0 && dist < c.disturbRadius) {
+          enemy.hostile = true;
+          enemy.timer = c.giveUp;
+        }
+        if (
+          enemy.hostile &&
+          (enemy.timer <= 0 ||
+            Math.hypot(enemy.pos.x - enemy.home.x, enemy.pos.y - enemy.home.y) > c.leash)
+        ) {
+          enemy.hostile = false;
+          enemy.timer = c.calmDown;
+        }
+        if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
+        else if (Math.abs(enemy.pos.y - enemy.home.y) > 1)
+          swimToward(state, enemy, enemy.home, c.patrolSpeed, dt);
         else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
         break;
       }
       case 'shark': {
         const c = ENEMIES.shark;
-        const sees = dist < c.sight && lineOfSight(world, enemy.pos, player.pos);
-        // Patrol restarts where the chase ended, or the shark would grind against walls going back.
-        if (enemy.hostile && !sees) enemy.home = { ...enemy.pos };
-        enemy.hostile = sees;
-        if (sees) chase(state, enemy, c.speed, dt);
+        // timer: seconds left without line of sight while hostile.
+        if (!enemy.hostile) {
+          if (dist < c.sight && lineOfSight(world, enemy.pos, player.pos)) {
+            enemy.hostile = true;
+            enemy.timer = c.giveUp;
+          }
+        } else {
+          if (lineOfSight(world, enemy.pos, player.pos)) enemy.timer = c.giveUp;
+          else enemy.timer -= dt;
+          if (enemy.timer <= 0 || dist > c.leash) {
+            // Patrol restarts where the chase ended, or the shark would grind against walls going back.
+            enemy.hostile = false;
+            enemy.home = { ...enemy.pos };
+          }
+        }
+        if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
         else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
         break;
       }
@@ -105,7 +131,10 @@ export function damageEnemy(state: GameState, enemy: Enemy, amount: number, dirX
   const c = ENEMIES[enemy.kind];
   enemy.hp -= amount;
   enemy.stun = HIT.stun;
-  if (enemy.kind === 'turtle') enemy.hostile = true;
+  if (enemy.kind === 'turtle' && !enemy.hostile) {
+    enemy.hostile = true;
+    enemy.timer = ENEMIES.turtle.giveUp;
+  }
   moveBody(state.world, enemy.pos, c.radius, Math.sign(dirX) * HIT.knockback, 0);
   state.events.push({ type: 'hit', pos: { ...enemy.pos } });
   if (enemy.hp <= 0) {

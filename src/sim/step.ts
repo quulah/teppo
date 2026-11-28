@@ -31,7 +31,7 @@ export function createGame(seed: number): GameState {
       lowOxygen: false,
       inventory: { shell: 0, stone: 0, kelp: 0, scrap: 0, pearl: 0 },
       upgrades: { harpoon: false, armour: false, tank: false, lamp: false, ward: false },
-      salves: 0,
+      salves: PLAYER.startSalves,
       wardCharges: 0,
       invulnerable: 0,
       attackCooldown: 0,

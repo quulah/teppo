@@ -73,9 +73,10 @@ export const PLAYER = {
   collectRadius: 10,
   lightRadius: 48,
   lampLightRadius: 80,
+  startSalves: 1,
 };
 
-export const KNIFE = { damage: 12, reach: 18, cooldown: 0.35 };
+export const KNIFE = { damage: 14, reach: 18, cooldown: 0.35 };
 export const HARPOON = { damage: 18, speed: 220, cooldown: 0.55, life: 1.2, radius: 3 };
 export const HIT = { knockback: 12, stun: 0.25 };
 
@@ -85,8 +86,8 @@ export const WARD_CHARGES = 3;
 export const SALVE_HEAL = 35;
 
 export const RECIPE_COSTS: Record<RecipeId, Partial<Record<Resource, number>>> = {
-  harpoon: { stone: 3, kelp: 2 },
-  armour: { shell: 5, kelp: 2 },
+  harpoon: { stone: 2, kelp: 1 },
+  armour: { shell: 4, kelp: 1 },
   tank: { scrap: 3, shell: 2 },
   lamp: { scrap: 2, pearl: 1 },
   ward: { pearl: 3, stone: 2 },
@@ -106,27 +107,37 @@ export const ENEMIES = {
   jellyfish: { hp: 10, damage: 8, points: 100, radius: 5, bobSpeed: 1.5, bobRange: 12 },
   turtle: {
     hp: 40,
-    damage: 12,
+    damage: 6,
     points: 150,
     radius: 7,
     disturbRadius: 28,
     patrolSpeed: 15,
     patrolRange: 32,
-    speed: 45,
+    speed: 30,
+    /** Seconds of chasing before it gives up. */
+    giveUp: 2,
+    /** Chase ends beyond this distance from home. */
+    leash: 48,
+    /** Seconds after giving up during which proximity does not disturb it. */
+    calmDown: 4,
   },
   shark: {
-    hp: 45,
-    damage: 18,
+    hp: 36,
+    damage: 12,
     points: 300,
     radius: 7,
-    sight: 110,
+    sight: 90,
     patrolSpeed: 35,
     patrolRange: 56,
-    speed: 85,
+    speed: 60,
+    /** Seconds without line of sight before it gives up. */
+    giveUp: 3,
+    /** Chase ends beyond this distance from the diver. */
+    leash: 160,
   },
   anglerfish: {
     hp: 30,
-    damage: 22,
+    damage: 16,
     points: 350,
     radius: 6,
     trigger: 64,

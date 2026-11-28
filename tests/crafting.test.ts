@@ -43,11 +43,26 @@ describe('crafting', () => {
 
   it('refuses a recipe the diver cannot afford', () => {
     const state = arena();
-    state.player.inventory.stone = 3;
+    state.player.inventory.stone = 1;
     state.player.inventory.kelp = 1;
     expect(craft(state, 'harpoon')).toBe(false);
-    expect(state.player.inventory).toEqual({ ...EMPTY, stone: 3, kelp: 1 });
+    expect(state.player.inventory).toEqual({ ...EMPTY, stone: 1, kelp: 1 });
     expect(state.player.upgrades.harpoon).toBe(false);
+  });
+
+  it('costs what the design says', () => {
+    expect(RECIPE_COSTS).toEqual({
+      harpoon: { stone: 2, kelp: 1 },
+      armour: { shell: 4, kelp: 1 },
+      tank: { scrap: 3, shell: 2 },
+      lamp: { scrap: 2, pearl: 1 },
+      ward: { pearl: 3, stone: 2 },
+      salve: { kelp: 2 },
+    });
+  });
+
+  it('starts the diver with one salve', () => {
+    expect(arena().player.salves).toBe(1);
   });
 
   it('applies the air tank and tide ward effects', () => {
@@ -76,14 +91,14 @@ describe('crafting', () => {
     expect(craft(state, 'salve')).toBe(true);
     expect(craft(state, 'salve')).toBe(true);
     expect(craft(state, 'salve')).toBe(false);
-    expect(state.player.salves).toBe(2);
+    expect(state.player.salves).toBe(3);
 
     step(state, { ...IDLE, useSalve: true }, DT);
-    expect(state.player.salves).toBe(2);
+    expect(state.player.salves).toBe(3);
 
     state.player.hp = 50;
     step(state, { ...IDLE, useSalve: true }, DT);
-    expect(state.player.salves).toBe(1);
+    expect(state.player.salves).toBe(2);
     expect(state.player.hp).toBe(85);
     step(state, { ...IDLE, useSalve: true }, DT);
     expect(state.player.hp).toBe(PLAYER.hp);

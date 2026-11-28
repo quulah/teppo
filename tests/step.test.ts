@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { KNIFE, PLAYER, TEPPO, TILE, TIMING, TREASURE, WORLD } from '../src/sim/config';
+import {
+  ENEMIES,
+  HARPOON,
+  KNIFE,
+  PLAYER,
+  TEPPO,
+  TILE,
+  TIMING,
+  TREASURE,
+  WORLD,
+} from '../src/sim/config';
 import { spawnEnemy } from '../src/sim/enemies';
 import { createRng } from '../src/sim/rng';
 import { createGame, step } from '../src/sim/step';
@@ -138,7 +148,7 @@ describe('attack', () => {
     step(state, { ...IDLE, attack: true }, DT);
     expect(state.projectiles).toHaveLength(1);
     run(state, IDLE, 1);
-    expect(shark.hp).toBe(45 - 18);
+    expect(shark.hp).toBe(ENEMIES.shark.hp - HARPOON.damage);
     expect(state.projectiles).toEqual([]);
   });
 });
