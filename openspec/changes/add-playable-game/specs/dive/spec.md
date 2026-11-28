@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Keyboard swimming
-The diver SHALL swim in eight directions with WASD or the arrow keys, attack with Space, open crafting with E, use a salve with Q, interact with F, pause with P or Escape, and toggle mute with M. The diver SHALL NOT pass through terrain.
+The diver SHALL swim in eight directions with WASD or the arrow keys, attack with Space, open crafting with E, use a salve with Q, interact with F, pause with P or Escape, open help with H, and toggle mute with M. The diver SHALL NOT pass through terrain.
 
 #### Scenario: Swim into a wall
 - **WHEN** the player holds a direction key toward solid terrain

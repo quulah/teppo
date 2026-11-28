@@ -46,6 +46,21 @@ Before Teppo appears, the game SHALL NOT name him, describe his attacks or annou
 - **WHEN** the title screen is shown or the arrival warning fires
 - **THEN** the text suggests something waits in the deep without naming Teppo or showing a countdown
 
+### Requirement: Help overlay
+Pressing H SHALL open a help overlay listing every key binding and a few spoiler-free tips, and the simulation SHALL pause while it is open. H or Escape SHALL close it and return to the screen it was opened from. H SHALL work from the title, during a dive, while paused and in the crafting menu, but SHALL NOT interrupt typing a name. A short 'H HELP' hint SHALL be visible on the title, in the HUD, and on the pause and crafting screens. The help text SHALL NOT name Teppo or reveal what the interact key is for.
+
+#### Scenario: Help during a dive
+- **WHEN** the player presses H during a dive
+- **THEN** the game pauses and the key bindings are shown
+
+#### Scenario: Closing help
+- **WHEN** the player presses H or Escape in the help overlay
+- **THEN** the overlay closes and the dive resumes where it was, without a time jump
+
+#### Scenario: Typing a name
+- **WHEN** the player types a name on the score screen
+- **THEN** the letter H is added to the name and does not open help
+
 ### Requirement: Weapon feedback
 The HUD SHALL show the diver's current weapon. At the start of a run a brief control reminder SHALL be shown, and the crafting menu SHALL show how each upgrade is used.
 

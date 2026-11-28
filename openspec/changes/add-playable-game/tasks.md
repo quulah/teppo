@@ -69,3 +69,9 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [ ] 7b.2 Weapon icon in the HUD, start-of-run control reminder, crafting menu usage hints and craft-ready notice, title line and arrival warning without naming Teppo or a countdown
 - [x] 7c.1 Sounds for ink spit and ink hit
 - [ ] 7.4 Merge, lint, test, build, e2e, review screenshots
+
+## 8. Help overlay
+
+- [ ] 8.1 Help screen kind in `Screen`, H handling in main (open from title, playing, paused, crafting; close with H or Esc back to the previous screen; not while typing a name; no time jump on resume)
+- [ ] 8.2 Help panel and the 'H HELP' hints in render (HUD, title, pause, crafting); text without Teppo or the purpose of F
+- [ ] 8.3 Tests and a smoke-test step for opening and closing help
