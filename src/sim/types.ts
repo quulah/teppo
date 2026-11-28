@@ -106,6 +106,10 @@ export interface Enemy {
    * Shark: seconds left without line of sight while hostile.
    */
   timer: number;
+  /** Shark: chase time left while hostile, calm-down left otherwise. */
+  chase: number;
+  /** Seconds left of swimming directly away from the diver (shark after a bite, squid jetting). */
+  flee: number;
   /** Seconds left of not acting after being hit. */
   stun: number;
   /** Called by Teppo; removed when he retreats. */

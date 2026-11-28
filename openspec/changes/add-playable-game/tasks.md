@@ -62,7 +62,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 7. Second playtest (7a sim first; then 7b render and 7c audio in parallel)
 
-- [ ] 7a.1 Shark: max chase 6 s then 8 s calm-down, back off 2.5 s after a bite; tests
+- [x] 7a.1 Shark: max chase 6 s then 8 s calm-down, back off 2.5 s after a bite; tests
 - [ ] 7a.2 Squid enemy: kiting, ink projectile, `player.inked` timer, jet escape, zone tables, danger mood, events `inkSpit` and `inked`; tests
 - [ ] 7a.3 Harpoon aims along the last movement direction (8-way); crafting descriptions rewritten (harpoon says the attack key fires it; tide ward no longer names Teppo); craft notice text exposed for the HUD; tests
 - [ ] 7b.1 Squid and ink sprites; ink screen effect (fade darker, shrink light, ease out); ambient fish (schools, big fish, zone variety), render-only

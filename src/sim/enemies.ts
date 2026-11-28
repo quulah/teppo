@@ -12,8 +12,15 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
     hostile: false,
     vel: { x: 0, y: 0 },
     timer: 0,
+    chase: 0,
+    flee: 0,
     stun: 0,
   };
+}
+
+/** Called when the enemy's contact hurt the diver. */
+export function onBite(enemy: Enemy): void {
+  if (enemy.kind === 'shark') enemy.flee = ENEMIES.shark.backOff;
 }
 
 function patrol(state: GameState, enemy: Enemy, speed: number, range: number, dt: number): void {
@@ -36,6 +43,19 @@ function swimToward(state: GameState, enemy: Enemy, target: Vec, speed: number, 
     (dy / dist) * Math.min(speed * dt, dist),
   );
   if (dx !== 0) enemy.facing = dx > 0 ? 1 : -1;
+}
+
+function swimAway(state: GameState, enemy: Enemy, from: Vec, speed: number, dt: number): void {
+  const dx = enemy.pos.x - from.x;
+  const dy = enemy.pos.y - from.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  swimToward(
+    state,
+    enemy,
+    { x: enemy.pos.x + (dx / dist) * speed * dt, y: enemy.pos.y + (dy / dist) * speed * dt },
+    speed,
+    dt,
+  );
 }
 
 export function updateEnemies(state: GameState, dt: number): void {
@@ -82,21 +102,28 @@ export function updateEnemies(state: GameState, dt: number): void {
       case 'shark': {
         const c = ENEMIES.shark;
         // timer: seconds left without line of sight while hostile.
+        enemy.chase -= dt;
         if (!enemy.hostile) {
-          if (dist < c.sight && lineOfSight(world, enemy.pos, player.pos)) {
+          if (enemy.chase <= 0 && dist < c.sight && lineOfSight(world, enemy.pos, player.pos)) {
             enemy.hostile = true;
             enemy.timer = c.giveUp;
+            enemy.chase = c.maxChase;
           }
         } else {
           if (lineOfSight(world, enemy.pos, player.pos)) enemy.timer = c.giveUp;
           else enemy.timer -= dt;
-          if (enemy.timer <= 0 || dist > c.leash) {
+          if (enemy.timer <= 0 || enemy.chase <= 0 || dist > c.leash) {
             // Patrol restarts where the chase ended, or the shark would grind against walls going back.
             enemy.hostile = false;
             enemy.home = { ...enemy.pos };
+            enemy.chase = c.calmDown;
+            enemy.flee = 0;
           }
         }
-        if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
+        if (enemy.hostile && enemy.flee > 0) {
+          enemy.flee -= dt;
+          swimAway(state, enemy, player.pos, c.speed, dt);
+        } else if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
         else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
         break;
       }

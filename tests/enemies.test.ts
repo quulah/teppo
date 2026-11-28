@@ -110,13 +110,12 @@ describe('minor threats', () => {
     const away = { ...IDLE, moveY: 1 as const };
     step(state, IDLE, DT);
     expect(shark.hostile).toBe(true);
-    let gap = state.player.pos.y - shark.pos.y;
+    const gap = state.player.pos.y - shark.pos.y;
     for (let i = 0; i < 120; i++) step(state, away, DT);
     expect(state.player.pos.y - shark.pos.y).toBeGreaterThan(gap);
-    for (let i = 0; i < 20 * 60 && shark.hostile; i++) step(state, away, DT);
+    state.player.pos.y = shark.pos.y + ENEMIES.shark.leash + 1;
+    step(state, IDLE, DT);
     expect(shark.hostile).toBe(false);
-    gap = state.player.pos.y - shark.pos.y;
-    expect(gap).toBeGreaterThan(ENEMIES.shark.leash);
     expect(Math.hypot(shark.home.x - shark.pos.x, shark.home.y - shark.pos.y)).toBeLessThan(1);
   });
 
@@ -145,6 +144,57 @@ describe('minor threats', () => {
     for (let i = 0; i < 60; i++) step(state, IDLE, DT);
     expect(shark.hostile).toBe(false);
     expect(state.mood).toBe('calm');
+  });
+
+  it('shark never chases longer than its limit, then ignores the diver for a while', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const shark = spawnEnemy('shark', { x: x + 60, y });
+    state.enemies = [shark];
+    // An invulnerable diver is never bitten, so the shark keeps chasing until it gives up.
+    const chase = () => {
+      state.player.invulnerable = 1;
+      step(state, IDLE, DT);
+    };
+    chase();
+    expect(shark.hostile).toBe(true);
+    let chased = 0;
+    while (shark.hostile && chased < 20 * 60) {
+      chase();
+      chased++;
+    }
+    expect(chased * DT).toBeLessThanOrEqual(ENEMIES.shark.maxChase + 0.1);
+
+    for (let i = 0; i < Math.round((ENEMIES.shark.calmDown - 0.3) / DT); i++) {
+      state.player.pos = { x: shark.pos.x + 30, y: shark.pos.y };
+      chase();
+      expect(shark.hostile).toBe(false);
+    }
+    for (let i = 0; i < 30; i++) {
+      state.player.pos = { x: shark.pos.x + 30, y: shark.pos.y };
+      chase();
+    }
+    expect(shark.hostile).toBe(true);
+  });
+
+  it('shark backs off directly away from the diver after a bite', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const shark = spawnEnemy('shark', { x: x + 12, y });
+    state.enemies = [shark];
+    step(state, IDLE, DT);
+    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.shark.damage);
+    expect(shark.flee).toBeGreaterThan(0);
+
+    const steps = Math.round((ENEMIES.shark.backOff - 0.2) / DT);
+    for (let i = 0; i < steps; i++) {
+      const gap = shark.pos.x - x;
+      step(state, IDLE, DT);
+      expect(shark.pos.x - x).toBeGreaterThanOrEqual(gap);
+      expect(shark.pos.y).toBe(y);
+    }
+    expect(shark.pos.x - x).toBeGreaterThan(ENEMIES.shark.speed * 2);
+    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.shark.damage);
   });
 
   it('anglerfish lunges at a diver near its lure', () => {

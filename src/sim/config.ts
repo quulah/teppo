@@ -136,6 +136,12 @@ export const ENEMIES = {
     giveUp: 3,
     /** Chase ends beyond this distance from the diver. */
     leash: 160,
+    /** Seconds of chasing before it gives up regardless of sight. */
+    maxChase: 6,
+    /** Seconds after giving up during which it ignores the diver. */
+    calmDown: 8,
+    /** Seconds of swimming away after a bite. */
+    backOff: 2.5,
   },
   anglerfish: {
     hp: 30,

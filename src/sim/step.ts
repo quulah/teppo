@@ -11,7 +11,7 @@ import {
   TREASURE,
   WORLD,
 } from './config';
-import { damageEnemy, spawnEnemy, updateEnemies } from './enemies';
+import { damageEnemy, onBite, spawnEnemy, updateEnemies } from './enemies';
 import { createTeppo, damageTeppo, encounterBegun, updateTeppo } from './teppo';
 import type { GameState, Input, Vec } from './types';
 import { generateWorld, isSolid, moveBody } from './world';
@@ -64,13 +64,15 @@ function die(state: GameState): void {
   state.events.push({ type: 'defeat', pos: { ...state.player.pos } });
 }
 
-function hurtPlayer(state: GameState, amount: number): void {
+/** Returns whether the hit landed. */
+function hurtPlayer(state: GameState, amount: number): boolean {
   const p = state.player;
-  if (p.invulnerable > 0) return;
+  if (p.invulnerable > 0) return false;
   p.hp -= amount * (p.upgrades.armour ? ARMOUR_FACTOR : 1);
   p.invulnerable = PLAYER.invulnerable;
   state.events.push({ type: 'hurt', pos: { ...p.pos } });
   if (p.hp <= 0) die(state);
+  return true;
 }
 
 function movePlayer(state: GameState, dt: number, input: Input): void {
@@ -183,8 +185,13 @@ function updateProjectiles(state: GameState, dt: number): void {
 function bite(state: GameState): void {
   for (const enemy of state.enemies) {
     const c = ENEMIES[enemy.kind];
-    if (enemy.stun <= 0 && near(enemy.pos, state.player.pos, c.radius + PLAYER.radius))
-      hurtPlayer(state, c.damage);
+    if (
+      c.damage > 0 &&
+      enemy.stun <= 0 &&
+      near(enemy.pos, state.player.pos, c.radius + PLAYER.radius) &&
+      hurtPlayer(state, c.damage)
+    )
+      onBite(enemy);
   }
 }
 
