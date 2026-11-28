@@ -119,23 +119,39 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
   inkSpit(ctx, dest, t) {
     noise(ctx, dest, {
       filter: 'bandpass',
-      freq: 2600,
-      freqEnd: 500,
-      q: 2.5,
+      freq: 400,
+      freqEnd: 1800,
+      q: 1.5,
       start: t,
-      dur: 0.16,
-      attack: 0.01,
-      gain: 0.14,
+      dur: 0.25,
+      attack: 0.08,
+      gain: 0.13,
     });
-    tone(ctx, dest, {
-      type: 'sine',
-      freq: 150,
-      freqEnd: 90,
-      start: t + 0.02,
-      dur: 0.1,
-      gain: 0.1,
+    noise(ctx, dest, {
+      filter: 'bandpass',
+      freq: 1800,
+      freqEnd: 600,
+      q: 1.5,
+      start: t + 0.15,
+      dur: 0.3,
+      attack: 0.05,
+      gain: 0.13,
     });
-    return 0.2;
+    tone(ctx, dest, { type: 'sine', freq: 90, start: t, dur: 0.45, gain: 0.12, attack: 0.1 });
+    for (const [at, freq] of [
+      [0.1, 520],
+      [0.21, 700],
+      [0.32, 450],
+    ])
+      tone(ctx, dest, {
+        type: 'sine',
+        freq,
+        freqEnd: freq * 1.8,
+        start: t + at,
+        dur: 0.05,
+        gain: 0.06,
+      });
+    return 0.45;
   },
   inked(ctx, dest, t) {
     tone(ctx, dest, { type: 'sine', freq: 120, freqEnd: 50, start: t, dur: 0.3, gain: 0.4 });
