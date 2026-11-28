@@ -25,6 +25,8 @@ export const WORLD = {
   safeDepth: 140,
   plantHeightMin: 10,
   plantHeightMax: 44,
+  /** Scales every `ZONE_TABLES` enemy count. */
+  enemyDensity: 0.6,
 };
 
 export const ZONES: Zone[] = [

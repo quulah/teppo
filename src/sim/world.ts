@@ -171,7 +171,10 @@ export function generateWorld(seed: number): World {
     for (const [kind, count] of Object.entries(table.nodes) as [Resource, number][])
       for (const pos of place(count, () => true)) world.nodeSpawns.push({ kind, pos });
     for (const [kind, count] of Object.entries(table.enemies) as [EnemyKind, number][])
-      for (const pos of place(count, (t) => centreY(t.ty) > WORLD.safeDepth))
+      for (const pos of place(
+        Math.max(1, Math.ceil(count * WORLD.enemyDensity)),
+        (t) => centreY(t.ty) > WORLD.safeDepth,
+      ))
         world.enemySpawns.push({ kind, pos });
   }
 

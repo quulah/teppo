@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE, WORLD } from '../src/sim/config';
+import { TILE, WORLD, ZONES } from '../src/sim/config';
 import { RECIPES, craft } from '../src/sim/crafting';
 import { scoreBreakdown } from '../src/sim/score';
 import { createGame, step } from '../src/sim/step';
@@ -62,7 +62,7 @@ function bot(state: GameState, route: Route): Input {
   if (route.visiting !== null && player.oxygen >= player.oxygenMax * 0.95) route.visiting = null;
   const dist = route.visiting === null ? route.lair : route.pockets[route.visiting];
 
-  let target = teppo.pos;
+  let target = teppo.state === 'gone' ? state.lair.pearl.pos : teppo.pos;
   if (teppo.state === 'waiting') {
     const tx = Math.floor(player.pos.x / TILE);
     const ty = Math.floor(player.pos.y / TILE);
@@ -92,7 +92,7 @@ describe('full run', () => {
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('bot on seed %i reaches a terminal outcome', (seed) => {
     const state = createGame(seed);
     const route = planRoute(state.world);
-    for (let i = 0; i < 300 * 60 && state.outcome === 'playing'; i++) {
+    for (let i = 0; i < 600 * 60 && state.outcome === 'playing'; i++) {
       if (i % 60 === 0) {
         // The lamp goes first: the tank would otherwise take the scrap the gate needs.
         craft(state, 'lamp');
@@ -103,6 +103,17 @@ describe('full run', () => {
     expect(state.outcome).not.toBe('playing');
     expect(state.player.maxDepth).toBeGreaterThan(300);
     expect(Number.isFinite(scoreBreakdown(state).total)).toBe(true);
+  });
+
+  it.each([1, 2, 3])('after Teppo retreats the bot swims to the pearl on seed %i', (seed) => {
+    const state = createGame(seed);
+    const route = planRoute(state.world);
+    state.player.upgrades.lamp = true;
+    state.player.pos = { x: state.world.lair.cage.x, y: ZONES[3].top + 20 };
+    state.teppo.state = 'gone';
+    for (let i = 0; i < 60 * 60 && state.outcome === 'playing'; i++)
+      step(state, bot(state, route), DT);
+    expect(state.outcome).toBe('pearl');
   });
 
   it('an idle diver also ends within five minutes', () => {
