@@ -1,7 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Scoring
-Score SHALL be the sum of treasure value collected, kill rewards, a depth bonus for the deepest point reached, the boss bonus once Teppo has retreated, and, on a win only, bonuses for remaining health and for finishing faster plus an ending bonus: a large one for the pearl ending and a smaller one for the friend ending. The score screen SHALL show the breakdown.
+Score SHALL be the sum of treasure value collected, kill rewards, a depth bonus for the deepest point reached, small deed rewards (crafting and escaping Teppo's rope), the boss bonus once Teppo has retreated, and, on a win only, bonuses for remaining health and for finishing faster plus an ending bonus: a large one for the pearl ending and a smaller one for the friend ending. The score screen SHALL show the breakdown.
+
+#### Scenario: Crafting scores a little
+- **WHEN** the diver crafts an upgrade or a consumable
+- **THEN** the score rises by a small amount (50 for an upgrade, 10 for a consumable such as a salve or bolts), counted in the deeds row of the breakdown
+
+#### Scenario: Escaping the rope scores a little
+- **WHEN** the diver cuts Teppo's rope by hacking it or by damaging him enough
+- **THEN** the score rises by 50 in the deeds row
 
 #### Scenario: A win scores higher than a loss
 - **WHEN** two runs collect and kill identically but only one ends in a win

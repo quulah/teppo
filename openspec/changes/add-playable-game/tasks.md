@@ -105,3 +105,8 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [x] 13b.1 Spear, rope, aim line and lunge telegraph visuals; Teppo's movement visuals; ammo in the HUD and crafting menu; help text mentions bolts
 - [x] 13c.1 Sounds: spear throw, rope attach, rope snap, lunge telegraph
 - [ ] 13.4 Merge, lint, test, build, e2e, screenshots; release preparation (README, version, tag)
+
+## 14. Small deed rewards
+
+- [ ] 14.1 `stats.deeds` and `SCORE.deeds` (upgrade 50, consumable 10, ropeCut 50) in sim; deeds in the breakdown and total; crafting and rope escapes add to it; tests
+- [ ] 14.2 'DEEDS' row on the score screen; the layout still fits with a full board; unit tests updated
