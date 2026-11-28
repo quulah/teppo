@@ -135,3 +135,16 @@ test('help opens from the title and closes with escape', async ({ page }) => {
   await shot(page, '10-paused');
   expect(errors).toEqual([]);
 });
+
+test('test code loads the loadout without opening menus', async ({ page }) => {
+  const errors = await open(page);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  await page.keyboard.type('+TEPPOISBEST');
+  await page.waitForTimeout(500);
+  const first = await shot(page, '11-cheat');
+  await page.waitForTimeout(700);
+  const later = await shot(page, '11-cheat-later');
+  expect(later.equals(first)).toBe(false);
+  expect(errors).toEqual([]);
+});
