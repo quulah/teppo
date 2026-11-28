@@ -1,5 +1,6 @@
 import type { Mood, SimEvent } from '../sim/types';
 import { createMusic, type Music } from './music';
+import { createSfx } from './sfx';
 
 export interface Audio {
   /** Called on every key press; the first call may create the audio context. */
@@ -16,6 +17,7 @@ interface Engine {
   ctx: AudioContext;
   master: GainNode;
   music: Music;
+  sfx: (events: readonly SimEvent[]) => void;
 }
 
 function createEngine(muted: boolean, mood: Mood): Engine {
@@ -25,7 +27,7 @@ function createEngine(muted: boolean, mood: Mood): Engine {
   const limiter = ctx.createDynamicsCompressor();
   master.connect(limiter);
   limiter.connect(ctx.destination);
-  return { ctx, master, music: createMusic(ctx, master, mood) };
+  return { ctx, master, music: createMusic(ctx, master, mood), sfx: createSfx(ctx, master) };
 }
 
 export function createAudio(): Audio {
@@ -49,7 +51,9 @@ export function createAudio(): Audio {
       mood = next;
       engine?.music.setMood(next);
     },
-    handle() {},
+    handle(events) {
+      if (engine && !muted && engine.ctx.state === 'running') engine.sfx(events);
+    },
     toggleMute() {
       muted = !muted;
       if (engine) {
