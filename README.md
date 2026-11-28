@@ -29,6 +29,10 @@ Add `?seed=N` to the URL to fix the world seed.
 | M             | Mute                     |
 | H             | Help (pauses)            |
 
+## Releasing
+
+The game is a static site. `.github/workflows/pages.yml` lints, tests and builds on every push to `main` and deploys `dist/` to GitHub Pages. One-time setup: create the repository, add it as `origin`, push, then in the repository settings set Pages to the "GitHub Actions" source. The site is served at `https://<user>.github.io/<repo>/`.
+
 ## Design
 
 Design and behaviour live in `openspec/`.
