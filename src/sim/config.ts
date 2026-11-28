@@ -51,12 +51,12 @@ export const ZONE_TABLES: Record<
   },
   kelp: {
     nodes: { shell: 16, stone: 16, kelp: 26, scrap: 16, pearl: 3 },
-    enemies: { jellyfish: 13, turtle: 7, shark: 10 },
+    enemies: { jellyfish: 13, turtle: 7, shark: 10, squid: 10 },
     plants: 72,
   },
   abyss: {
     nodes: { shell: 12, stone: 24, kelp: 12, scrap: 30, pearl: 24 },
-    enemies: { jellyfish: 18, shark: 12, anglerfish: 24 },
+    enemies: { jellyfish: 18, shark: 12, anglerfish: 24, squid: 11 },
     plants: 36,
   },
   lair: { nodes: { pearl: 2 }, enemies: {}, plants: 0 },
@@ -143,6 +143,26 @@ export const ENEMIES = {
     /** Seconds of swimming away after a bite. */
     backOff: 2.5,
   },
+  /** `damage` is 0: only its ink hurts. */
+  squid: {
+    hp: 24,
+    damage: 0,
+    points: 250,
+    radius: 6,
+    sight: 150,
+    /** Preferred distance band from the diver. */
+    minRange: 70,
+    maxRange: 110,
+    speed: 45,
+    strafeSpeed: 15,
+    patrolSpeed: 15,
+    patrolRange: 40,
+    spitInterval: 2.4,
+    jetSpeed: 140,
+    jetTime: 0.6,
+    /** Diver closer than this triggers a jet. */
+    jetTrigger: 36,
+  },
   anglerfish: {
     hp: 30,
     damage: 16,
@@ -154,6 +174,8 @@ export const ENEMIES = {
     rest: 1.4,
   },
 };
+
+export const INK = { damage: 5, speed: 95, life: 2.5, radius: 4, duration: 4.5 };
 
 export const TEPPO = {
   hp: 320,

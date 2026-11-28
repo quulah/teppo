@@ -1,4 +1,4 @@
-import { ENEMIES, HIT } from './config';
+import { ENEMIES, HIT, INK } from './config';
 import type { Enemy, EnemyKind, Facing, GameState, Vec } from './types';
 import { lineOfSight, moveBody } from './world';
 
@@ -127,6 +127,47 @@ export function updateEnemies(state: GameState, dt: number): void {
         else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
         break;
       }
+      case 'squid': {
+        const c = ENEMIES.squid;
+        enemy.timer -= dt;
+        if (enemy.flee <= 0 && dist < c.jetTrigger) enemy.flee = c.jetTime;
+        if (enemy.flee > 0) {
+          enemy.flee -= dt;
+          enemy.hostile = false;
+          swimAway(state, enemy, player.pos, c.jetSpeed, dt);
+          break;
+        }
+        enemy.hostile = dist < c.sight && lineOfSight(world, enemy.pos, player.pos);
+        if (!enemy.hostile) {
+          patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
+          break;
+        }
+        if (dist > c.maxRange) swimToward(state, enemy, player.pos, c.speed, dt);
+        else if (dist < c.minRange) swimAway(state, enemy, player.pos, c.speed, dt);
+        else {
+          // Perpendicular to the line to the diver.
+          moveBody(
+            world,
+            enemy.pos,
+            c.radius,
+            (-dy / dist) * c.strafeSpeed * dt,
+            (dx / dist) * c.strafeSpeed * dt,
+          );
+        }
+        enemy.facing = dx >= 0 ? 1 : -1;
+        if (enemy.timer <= 0) {
+          enemy.timer = c.spitInterval;
+          state.projectiles.push({
+            from: 'enemy',
+            pos: { ...enemy.pos },
+            vel: { x: (dx / dist) * INK.speed, y: (dy / dist) * INK.speed },
+            damage: INK.damage,
+            life: INK.life,
+          });
+          state.events.push({ type: 'inkSpit', pos: { ...enemy.pos } });
+        }
+        break;
+      }
       case 'anglerfish': {
         const c = ENEMIES.anglerfish;
         enemy.timer -= dt;
@@ -162,6 +203,7 @@ export function damageEnemy(state: GameState, enemy: Enemy, amount: number, dirX
     enemy.hostile = true;
     enemy.timer = ENEMIES.turtle.giveUp;
   }
+  if (enemy.kind === 'squid') enemy.flee = ENEMIES.squid.jetTime;
   moveBody(state.world, enemy.pos, c.radius, Math.sign(dirX) * HIT.knockback, 0);
   state.events.push({ type: 'hit', pos: { ...enemy.pos } });
   if (enemy.hp <= 0) {

@@ -2,6 +2,7 @@ import {
   ARMOUR_FACTOR,
   ENEMIES,
   HARPOON,
+  INK,
   KNIFE,
   LAIR,
   PLAYER,
@@ -36,6 +37,7 @@ export function createGame(seed: number): GameState {
       wardCharges: 0,
       invulnerable: 0,
       attackCooldown: 0,
+      inked: 0,
       maxDepth: world.start.y,
     },
     nodes: world.nodeSpawns.map((n) => ({ kind: n.kind, pos: { ...n.pos } })),
@@ -87,6 +89,7 @@ function movePlayer(state: GameState, dt: number, input: Input): void {
   p.maxDepth = Math.max(p.maxDepth, p.pos.y);
   p.invulnerable = Math.max(0, p.invulnerable - dt);
   p.attackCooldown = Math.max(0, p.attackCooldown - dt);
+  p.inked = Math.max(0, p.inked - dt);
 }
 
 function breathe(state: GameState, dt: number): void {
@@ -164,6 +167,13 @@ function updateProjectiles(state: GameState, dt: number): void {
     }
 
     if (isSolid(state.world, shot.pos.x, shot.pos.y)) return false;
+    if (shot.from === 'enemy') {
+      if (!near(shot.pos, p.pos, PLAYER.radius + INK.radius)) return true;
+      p.inked = INK.duration;
+      state.events.push({ type: 'inked', pos: { ...p.pos } });
+      hurtPlayer(state, shot.damage);
+      return false;
+    }
     const enemy = state.enemies.find((e) =>
       near(e.pos, shot.pos, ENEMIES[e.kind].radius + HARPOON.radius),
     );
@@ -219,7 +229,7 @@ function claim(state: GameState, dt: number, input: Input): void {
 
 function updateMood(state: GameState, dt: number): void {
   const chased = state.enemies.some(
-    (e) => e.hostile && (e.kind === 'shark' || e.kind === 'anglerfish'),
+    (e) => e.hostile && (e.kind === 'shark' || e.kind === 'anglerfish' || e.kind === 'squid'),
   );
   state.dangerTimer = chased ? TIMING.dangerLinger : Math.max(0, state.dangerTimer - dt);
   if (encounterBegun(state.teppo)) state.mood = 'boss';

@@ -4,7 +4,7 @@ export type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 export type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
 export type RecipeId = Upgrade | 'salve';
 export type ZoneName = 'shallows' | 'kelp' | 'abyss' | 'lair';
-export type EnemyKind = 'jellyfish' | 'turtle' | 'shark' | 'anglerfish';
+export type EnemyKind = 'jellyfish' | 'turtle' | 'shark' | 'anglerfish' | 'squid';
 export type Facing = -1 | 1;
 
 export interface Vec {
@@ -82,6 +82,8 @@ export interface Player {
   /** Seconds of invulnerability left. */
   invulnerable: number;
   attackCooldown: number;
+  /** Seconds of ink blindness left. */
+  inked: number;
   maxDepth: number;
 }
 
@@ -96,7 +98,7 @@ export interface Enemy {
   home: Vec;
   facing: Facing;
   hp: number;
-  /** Turtle disturbed, shark chasing, anglerfish lunging. */
+  /** Turtle disturbed, shark chasing, anglerfish lunging, squid engaging. */
   hostile: boolean;
   /** Anglerfish lunge direction. */
   vel: Vec;
@@ -104,6 +106,7 @@ export interface Enemy {
    * Anglerfish: lunge time left while hostile, rest time left otherwise.
    * Turtle: chase time left while hostile, calm-down left otherwise.
    * Shark: seconds left without line of sight while hostile.
+   * Squid: seconds until the next ink spit.
    */
   timer: number;
   /** Shark: chase time left while hostile, calm-down left otherwise. */
@@ -117,7 +120,7 @@ export interface Enemy {
 }
 
 export interface Projectile {
-  from: 'player' | 'teppo';
+  from: 'player' | 'teppo' | 'enemy';
   pos: Vec;
   vel: Vec;
   damage: number;
@@ -146,6 +149,8 @@ export type SimEvent =
   | { type: 'hurt'; pos: Vec }
   | { type: 'kill'; pos: Vec; enemy: EnemyKind }
   | { type: 'craft'; recipe: RecipeId }
+  | { type: 'inkSpit'; pos: Vec }
+  | { type: 'inked'; pos: Vec }
   | { type: 'lowOxygen' }
   | { type: 'teppoWarning' }
   | { type: 'teppoArrives'; pos: Vec }

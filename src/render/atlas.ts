@@ -98,6 +98,7 @@ export function buildSprites(): Sprites {
       turtle: creature([turtle]),
       shark: creature(fishFrames(sharkGrid(), 5)),
       anglerfish: creature(fishFrames(anglerGrid(), 3)),
+      squid: creature(jellyfishFrames()),
     },
     harpoon: buildSprite(HARPOON),
     bolt: buildSprite(BOLT),

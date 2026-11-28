@@ -116,6 +116,8 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     noise(ctx, dest, { filter: 'bandpass', freq: 1200, start: t, dur: 0.12, gain: 0.2 });
     return 0.25;
   },
+  inkSpit: (ctx, dest, t, e) => EFFECTS.hit(ctx, dest, t, { type: 'hit', pos: e.pos }),
+  inked: (ctx, dest, t, e) => EFFECTS.hurt(ctx, dest, t, { type: 'hurt', pos: e.pos }),
   craft(ctx, dest, t) {
     tone(ctx, dest, { type: 'sine', freq: 659.25, start: t, dur: 0.35, gain: 0.18 });
     tone(ctx, dest, { type: 'sine', freq: 987.77, start: t + 0.13, dur: 0.55, gain: 0.18 });

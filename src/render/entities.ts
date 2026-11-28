@@ -142,7 +142,7 @@ export function createEntities(sprites: Sprites): Entities {
       for (const shot of state.projectiles) {
         const x = shot.pos.x + shot.vel.x * alpha * STEP - view.camX;
         const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
-        if (shot.from === 'teppo') drawSprite(ctx, sprites.bolt, x, y, 1);
+        if (shot.from !== 'player') drawSprite(ctx, sprites.bolt, x, y, 1);
         else drawSprite(ctx, sprites.harpoon, x, y, shot.vel.x);
       }
     },
