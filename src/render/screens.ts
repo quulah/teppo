@@ -183,6 +183,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
       const rows: [string, number][] = [
         ['TREASURE', b.treasure],
         ['KILLS', b.kills],
+        ['DEEDS', b.deeds],
         ['DEPTH', b.depth],
         ['TEPPO', b.boss],
         ['HEALTH', b.health],
@@ -191,8 +192,8 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
       ];
       panel(ctx, 8, 32, 128, 88);
       rows.forEach(([label, value], i) => {
-        font.draw(ctx, label, 14, 38 + i * 9, UI.text);
-        font.drawRight(ctx, String(value), 130, 38 + i * 9, UI.text);
+        font.draw(ctx, label, 14, 38 + i * 8, UI.text);
+        font.drawRight(ctx, String(value), 130, 38 + i * 8, UI.text);
       });
       ctx.fillStyle = UI.panelEdge;
       ctx.fillRect(14, 103, 116, 1);
