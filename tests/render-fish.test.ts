@@ -8,7 +8,16 @@ import {
   stepGroup,
   type Group,
 } from '../src/render/fish';
-import { FISH_SWAPS, ghostFrames, mantaFrames, smallFishFrames } from '../src/render/fish-sprites';
+import {
+  BIG_FISH,
+  FISH_SWAPS,
+  TILT_STEPS,
+  bigSpeciesCount,
+  ghostFrames,
+  smallFishFrames,
+  tiltIndex,
+  tiltedFrames,
+} from '../src/render/fish-sprites';
 import { PALETTE } from '../src/render/palette';
 import type { ZoneName } from '../src/sim/types';
 
@@ -124,7 +133,47 @@ describe('fish grids', () => {
     for (const swaps of Object.values(FISH_SWAPS))
       for (const swap of swaps)
         for (const ch of fish.join('')) expect(ch === '.' || swap[ch] in PALETTE).toBe(true);
-    for (const rows of [...mantaFrames(), ...ghostFrames()])
+    for (const rows of ghostFrames())
       expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
+  });
+
+  it('draws big fish as rectangular 3-frame grids of palette colours', () => {
+    for (const species of Object.values(BIG_FISH).flat()) {
+      const frames = species.frames();
+      expect(frames).toHaveLength(3);
+      for (const rows of frames) {
+        expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
+        expect(rows[0].length % 2).toBe(rows.length % 2);
+        for (const ch of rows.join(''))
+          expect(ch === '.' || species.swap[ch] in PALETTE).toBe(true);
+      }
+      expect(frames[0]).not.toEqual(frames[1]);
+      expect(frames[0]).not.toEqual(frames[2]);
+    }
+  });
+
+  it('has at least two big species in the shallows and kelp', () => {
+    expect(bigSpeciesCount('shallows')).toBeGreaterThanOrEqual(2);
+    expect(bigSpeciesCount('kelp')).toBeGreaterThanOrEqual(2);
+    expect(bigSpeciesCount('abyss')).toBe(1);
+  });
+
+  it('picks a big species deterministically within range', () => {
+    for (let chunk = 0; chunk < 40; chunk++) {
+      const a = spawnChunk(5, chunk, WIDTH, zoneOf, open, MAX_FISH).filter((g) => g.big);
+      const b = spawnChunk(5, chunk, WIDTH, zoneOf, open, MAX_FISH).filter((g) => g.big);
+      expect(a.map((g) => g.species)).toEqual(b.map((g) => g.species));
+      for (const g of a) expect(g.species).toBeLessThan(bigSpeciesCount(g.zone));
+    }
+  });
+
+  it('builds tilt rows from level to +-2 steps', () => {
+    const rows = BIG_FISH.kelp[0].frames();
+    const tilted = tiltedFrames(rows);
+    expect(tilted).toHaveLength(TILT_STEPS);
+    expect(tilted.every((t) => t.length === 3)).toBe(true);
+    expect(tiltIndex(0)).toBe(2);
+    expect(tiltIndex(-1)).toBe(0);
+    expect(tiltIndex(1)).toBe(TILT_STEPS - 1);
   });
 });

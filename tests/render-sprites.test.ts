@@ -32,6 +32,7 @@ const grids: Record<string, string[]> = {
   ward: WARD,
   turtle: turtleGrid(),
   shark: sharkGrid(),
+  'shark open': sharkGrid(true, true),
   angler: anglerGrid(),
   teppo: teppoGrid(),
   ...Object.fromEntries(Object.entries(NODES).map(([k, v]) => [`node ${k}`, v])),
@@ -50,6 +51,8 @@ describe('sprite grids', () => {
       DIVER_SIZE.h,
     ]);
     expect([grids.shark[0].length, grids.shark.length]).toEqual([24, 12]);
+    expect([grids['shark open'][0].length, grids['shark open'].length]).toEqual([24, 12]);
+    expect(grids['shark open']).not.toEqual(grids.shark);
     expect([grids.teppo[0].length, grids.teppo.length]).toEqual([TEPPO_SIZE.w, TEPPO_SIZE.h]);
   });
 

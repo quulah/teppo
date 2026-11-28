@@ -1,11 +1,11 @@
-import { TILE } from '../sim/config';
+import { ENEMIES, PLAYER, TILE } from '../sim/config';
 import type { GameState } from '../sim/types';
 import { DIVER_STEPS, drawRotated, drawSprite, type Sprites } from './atlas';
 import { hash } from './hash';
 import { createTracker } from './motion';
 import { RETREAT_SINK } from './retreat';
 import { clamp, easeAngle, snapAngle } from './rotate';
-import { CAGE_SIZE, SQUID_JET_FRAMES, TEPPO_SIZE } from './sprites';
+import { CAGE_SIZE, SHARK_OPEN_FRAME, SQUID_JET_FRAMES, TEPPO_SIZE } from './sprites';
 import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
@@ -16,6 +16,9 @@ const DIVER_IDLE_PITCH = -15 * DEG;
 const SHARK_MAX_PITCH = 30 * DEG;
 const SQUID_IDLE_TILT = 15 * DEG;
 const TURN_RATE = 8;
+const SHARK_BITE_REACH = ENEMIES.shark.radius + PLAYER.radius + 6;
+/** Open/closed toggles per second: six full chomps. */
+const CHOMP_TOGGLES = 12;
 const SQUID_PULSE = 4;
 const SQUID_FLEE_PULSE = 10;
 const SQUID_WAVE = 2.5;
@@ -142,7 +145,12 @@ export function createEntities(sprites: Sprites): Entities {
             ? clamp(Math.atan2(track.vy, Math.abs(track.vx)), -SHARK_MAX_PITCH, SHARK_MAX_PITCH)
             : 0;
           track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
-          const frame = Math.floor(view.time * 5 + i);
+          const { pos } = state.player;
+          const chewing =
+            enemy.hostile &&
+            Math.hypot(enemy.pos.x - pos.x, enemy.pos.y - pos.y) < SHARK_BITE_REACH;
+          const jaws = chewing && Math.floor(view.time * CHOMP_TOGGLES) % 2 === 0;
+          const frame = (jaws ? SHARK_OPEN_FRAME : 0) + (Math.floor(view.time * 5 + i) % 2);
           drawRotated(
             ctx,
             enemy.hostile ? set.alert : set.calm,

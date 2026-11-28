@@ -3,15 +3,18 @@ import type { GameState, ZoneName } from '../sim/types';
 import { isSolid, zoneAt } from '../sim/world';
 import { buildSprite, type Sprite } from './atlas';
 import {
+  BIG_FISH,
   FISH_SWAPS,
   GHOST_SIZE,
   GHOST_SWAP,
-  MANTA_SWAPS,
+  bigSpeciesCount,
   ghostFrames,
-  mantaFrames,
   smallFishFrames,
+  tiltIndex,
+  tiltedFrames,
 } from './fish-sprites';
 import { hash } from './hash';
+import { clamp, easeAngle } from './rotate';
 import { HEIGHT, WIDTH, type View } from './view';
 
 export const CHUNK = 480;
@@ -22,6 +25,10 @@ const SCHOOL_SPEED = 24;
 const BIG_SPEED = 8;
 const SCARED_BOOST = 2.2;
 const ROTATE = (70 * Math.PI) / 180;
+const MAX_PITCH = (25 * Math.PI) / 180;
+const PITCH_RATE = 3;
+/** Tail positions, out and back: left, level, right, level. */
+const WAG_CYCLE = [0, 1, 2, 1];
 
 export interface Fish {
   x: number;
@@ -108,7 +115,7 @@ export function spawnChunk(
     const group: Group = {
       chunk,
       zone,
-      species: big ? 0 : Math.floor(pick * FISH_SWAPS[zone].length),
+      species: Math.floor(pick * (big ? bigSpeciesCount(zone) : FISH_SWAPS[zone].length)),
       big,
       fish: [],
       tx: x,
@@ -276,7 +283,8 @@ export function stepGroup(
 }
 
 interface Species {
-  frames: Sprite[];
+  /** Indexed [tilt][frame]; one tilt row means the sprite never pitches. */
+  frames: Sprite[][];
   alpha: number;
   /** Glow dot relative to the sprite centre, mirrored with facing. */
   glow?: { x: number; y: number; size: number };
@@ -295,19 +303,23 @@ export function createFish(): Fishes {
     Object.entries(FISH_SWAPS).map(([zone, swaps]) => [
       zone,
       swaps.map((swap): Species => ({
-        frames: small.map((rows) => buildSprite(rows, swap)),
+        frames: [small.map((rows) => buildSprite(rows, swap))],
         alpha: zone === 'abyss' ? 0.55 : 1,
         glow: zone === 'abyss' ? { x: 3, y: 1, size: 1 } : undefined,
       })),
     ]),
   ) as Record<string, Species[]>;
-  const manta = mantaFrames();
+  const reef = (zone: keyof typeof BIG_FISH): Species[] =>
+    BIG_FISH[zone].map(({ frames, swap }) => ({
+      frames: tiltedFrames(frames()).map((tilt) => tilt.map((rows) => buildSprite(rows, swap))),
+      alpha: 1,
+    }));
   const bigSpecies: Record<string, Species[]> = {
-    shallows: [{ frames: manta.map((rows) => buildSprite(rows, MANTA_SWAPS[0])), alpha: 1 }],
-    kelp: [{ frames: manta.map((rows) => buildSprite(rows, MANTA_SWAPS[1])), alpha: 1 }],
+    shallows: reef('shallows'),
+    kelp: reef('kelp'),
     abyss: [
       {
-        frames: ghostFrames().map((rows) => buildSprite(rows, GHOST_SWAP)),
+        frames: [ghostFrames().map((rows) => buildSprite(rows, GHOST_SWAP))],
         alpha: 0.3,
         glow: { x: GHOST_SIZE.w / 2 - 3, y: -GHOST_SIZE.h / 2 + 2.5, size: 2 },
       },
@@ -319,6 +331,8 @@ export function createFish(): Fishes {
   const chunks: (Group[] | undefined)[] = [];
   let groups: Group[] = [];
   let total = 0;
+
+  const pitch = new WeakMap<Fish, number>();
 
   const speciesOf = (g: Group): Species => (g.big ? bigSpecies : smallSpecies)[g.zone][g.species];
 
@@ -365,18 +379,29 @@ export function createFish(): Fishes {
       }
 
       const step = Math.min(dt, 0.1);
-      for (const g of groups) stepGroup(g, step, state.player.pos, solid);
+      for (const g of groups) {
+        stepGroup(g, step, state.player.pos, solid);
+        if (!g.big || speciesOf(g).frames.length === 1) continue;
+        for (const f of g.fish) {
+          const target = clamp(Math.atan2(f.vy, Math.abs(f.vx)), -MAX_PITCH, MAX_PITCH);
+          pitch.set(f, easeAngle(pitch.get(f) ?? target, target, PITCH_RATE, step));
+        }
+      }
     },
 
     draw(ctx, view) {
       for (const g of groups) {
         const species = speciesOf(g);
-        const reach = Math.max(species.frames[0].w, species.frames[0].h);
+        const reach = Math.max(species.frames[0][0].w, species.frames[0][0].h);
         ctx.globalAlpha = species.alpha;
         for (let i = 0; i < g.fish.length; i++) {
           const f = g.fish[i];
           if (offscreen(view, f.x, f.y, reach)) continue;
-          const frame = species.frames[Math.floor(view.time * (g.big ? 2 : 6) + i * 0.37) & 1];
+          const tilts = species.frames;
+          const row = tilts[tilts.length === 1 ? 0 : tiltIndex(pitch.get(f) ?? 0)];
+          const wag = row.length === 3;
+          const beat = Math.floor(view.time * (g.big ? (wag ? 3 : 2) : 6) + i * 0.37);
+          const frame = row[wag ? WAG_CYCLE[beat & 3] : beat & 1];
           ctx.drawImage(
             f.vx < 0 ? frame.left : frame.right,
             Math.round(f.x - view.camX - frame.w / 2),
