@@ -95,4 +95,4 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 ## 12. Final-form tuning
 
 - [ ] 12.1 Sharks chew: no back-off after a bite, bites extend the chase to at least `chewTime` (3 s); tests
-- [ ] 12.2 Big fish in the Shallows and Kelp Forest redrawn as recognisable fish; shark jaw chomp animation while biting (skip the animation if it needs invasive changes)
+- [x] 12.2 Big fish in the Shallows and Kelp Forest redrawn as recognisable fish; shark jaw chomp animation while biting (skip the animation if it needs invasive changes)
