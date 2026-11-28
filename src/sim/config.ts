@@ -137,11 +137,17 @@ export const ENEMIES = {
     /** Chase ends beyond this distance from the diver. */
     leash: 160,
     /** Seconds of chasing before it gives up regardless of sight. */
-    maxChase: 6,
+    maxChase: 7,
     /** Seconds after giving up during which it ignores the diver. */
-    calmDown: 8,
+    calmDown: 5,
     /** Seconds of swimming away after a bite. */
-    backOff: 2.5,
+    backOff: 1.2,
+    /** Radius around its spawn point that it never leaves while chasing. */
+    territory: 150,
+    /** Seconds of not closing in on home while returning before it re-homes where it is. */
+    stallTime: 1.5,
+    /** Closing speed toward home, in px/s, below which a returning shark counts as stalled. */
+    stallSpeed: 3,
   },
   /** `damage` is 0: only its ink hurts. */
   squid: {
@@ -175,7 +181,20 @@ export const ENEMIES = {
   },
 };
 
-export const INK = { damage: 5, speed: 95, life: 2.5, radius: 4, duration: 4.5 };
+export const INK = {
+  damage: 5,
+  duration: 4.5,
+  speed: 95,
+  /** Speed lost per second; the cloud has slowed to about 20 px/s by the end of its life. */
+  drag: 25,
+  radiusStart: 4,
+  radiusEnd: 20,
+  /** Seconds over which the radius grows; it holds afterwards. */
+  growTime: 1.2,
+  life: 3,
+  /** The stationary cloud a squid leaves when it jets away. */
+  jetCloud: { radiusStart: 6, radiusEnd: 16, life: 3 },
+};
 
 export const TEPPO = {
   hp: 320,

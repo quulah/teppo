@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ARMOUR_FACTOR, ENEMIES, INK, PLAYER, TILE } from '../src/sim/config';
-import { spawnEnemy } from '../src/sim/enemies';
+import { damageEnemy, spawnEnemy } from '../src/sim/enemies';
 import { step } from '../src/sim/step';
+import type { GameState, InkCloud, Vec } from '../src/sim/types';
 import { generateWorld, zoneAt } from '../src/sim/world';
 import { DT, IDLE, arena, setSolid } from './helpers';
 
@@ -117,7 +118,75 @@ describe('minor threats', () => {
     state.player.pos.y = shark.pos.y + ENEMIES.shark.leash + 1;
     step(state, IDLE, DT);
     expect(shark.hostile).toBe(false);
-    expect(Math.hypot(shark.home.x - shark.pos.x, shark.home.y - shark.pos.y)).toBeLessThan(1);
+  });
+
+  describe('shark territory', () => {
+    const distance = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
+
+    it('never chases beyond its territory', () => {
+      const state = arena();
+      const { x, y } = state.player.pos;
+      const shark = spawnEnemy('shark', { x: x - 80, y });
+      state.enemies = [shark];
+      let farthest = 0;
+      for (let i = 0; i < 20 * 60; i++) {
+        state.player.invulnerable = 1;
+        step(state, { ...IDLE, moveX: 1 }, DT);
+        farthest = Math.max(farthest, distance(shark.pos, shark.spawn));
+      }
+      expect(farthest).toBeGreaterThan(ENEMIES.shark.territory - 10);
+      expect(farthest).toBeLessThanOrEqual(ENEMIES.shark.territory + 1);
+      expect(shark.spawn).toEqual({ x: x - 80, y });
+    });
+
+    it('does not take the bait while the diver stays outside its territory', () => {
+      const state = arena();
+      const { x, y } = state.player.pos;
+      const shark = spawnEnemy('shark', { x: x - ENEMIES.shark.territory - 30, y });
+      state.enemies = [shark];
+      shark.pos.x += 100;
+      for (let i = 0; i < 60; i++) step(state, IDLE, DT);
+      expect(shark.hostile).toBe(false);
+    });
+
+    it('swims back to its spawn after giving up and resumes patrolling there', () => {
+      const state = arena();
+      const { x, y } = state.player.pos;
+      const shark = spawnEnemy('shark', { x: x - 80, y });
+      state.enemies = [shark];
+      for (let i = 0; i < 100; i++) step(state, { ...IDLE, moveX: 1 }, DT);
+      expect(shark.hostile).toBe(true);
+      state.player.pos = { x: x + 600, y: y + 600 };
+      step(state, IDLE, DT);
+      expect(shark.hostile).toBe(false);
+      expect(distance(shark.pos, shark.spawn)).toBeGreaterThan(ENEMIES.shark.patrolRange + 10);
+
+      for (let i = 0; i < 20 * 60; i++) step(state, IDLE, DT);
+      expect(Math.abs(shark.pos.y - shark.spawn.y)).toBeLessThan(2);
+      expect(Math.abs(shark.pos.x - shark.spawn.x)).toBeLessThanOrEqual(
+        ENEMIES.shark.patrolRange + 2,
+      );
+      expect(shark.home).toEqual(shark.spawn);
+    });
+
+    it('re-homes where it is when blocked on the way back', () => {
+      const state = arena();
+      state.player.pos = { x: 400, y: 1000 };
+      const spawn = { x: 240, y: 300 };
+      const shark = spawnEnemy('shark', spawn);
+      shark.pos = { x: 240, y: 360 };
+      state.enemies = [shark];
+      const wall = Math.floor(330 / TILE);
+      for (let tx = 0; tx < state.world.width; tx++) setSolid(state, tx, wall);
+
+      for (let i = 0; i < 60; i++) step(state, IDLE, DT);
+      expect(shark.home).toEqual(spawn);
+      for (let i = 0; i < Math.round((ENEMIES.shark.stallTime + 0.5) / DT); i++)
+        step(state, IDLE, DT);
+      expect(shark.home.y).toBeCloseTo(shark.pos.y, 0);
+      expect(shark.home.y).toBeGreaterThan(spawn.y + 20);
+      expect(shark.spawn).toEqual(spawn);
+    });
   });
 
   it('shark gives up after losing sight of the diver for a few seconds', () => {
@@ -194,8 +263,25 @@ describe('minor threats', () => {
       expect(shark.pos.x - x).toBeGreaterThanOrEqual(gap);
       expect(shark.pos.y).toBe(y);
     }
-    expect(shark.pos.x - x).toBeGreaterThan(ENEMIES.shark.speed * 2);
+    expect(shark.pos.x - x).toBeGreaterThan(ENEMIES.shark.speed * (ENEMIES.shark.backOff - 0.4));
     expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.shark.damage);
+
+    for (let i = 0; i < Math.round(0.4 / DT); i++) step(state, IDLE, DT);
+    expect(shark.flee).toBeLessThanOrEqual(0);
+  });
+
+  it('shark backing off stays inside its territory', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const shark = spawnEnemy('shark', { x: x + 12, y });
+    state.enemies = [shark];
+    shark.spawn = { x: x + 12 - ENEMIES.shark.territory + 5, y };
+    step(state, IDLE, DT);
+    expect(shark.flee).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) step(state, IDLE, DT);
+    expect(
+      Math.hypot(shark.pos.x - shark.spawn.x, shark.pos.y - shark.spawn.y),
+    ).toBeLessThanOrEqual(ENEMIES.shark.territory + 1e-6);
   });
 
   describe('squid', () => {
@@ -212,11 +298,11 @@ describe('minor threats', () => {
       step(state, IDLE, DT);
       expect(squid.hostile).toBe(true);
       expect(state.events.filter((e) => e.type === 'inkSpit')).toHaveLength(1);
-      const [shot] = state.projectiles;
-      expect(shot.from).toBe('enemy');
-      expect(Math.hypot(shot.vel.x, shot.vel.y)).toBeCloseTo(INK.speed);
+      expect(state.projectiles).toHaveLength(0);
+      const [cloud] = state.inkClouds;
+      expect(Math.hypot(cloud.vel.x, cloud.vel.y)).toBeCloseTo(INK.speed - INK.drag * DT, 0);
       // Aimed at where the diver was at spit time.
-      expect(shot.vel.x / shot.vel.y).toBeCloseTo((x - squid.pos.x) / (y - squid.pos.y), 1);
+      expect(cloud.vel.x / cloud.vel.y).toBeCloseTo((x - squid.pos.x) / (y - squid.pos.y), 1);
       expect(state.mood).toBe('danger');
 
       let spits = 0;
@@ -232,59 +318,125 @@ describe('minor threats', () => {
       const { state, squid, x } = squidAt(ENEMIES.squid.sight + 20);
       for (let i = 0; i < 120; i++) step(state, IDLE, DT);
       expect(squid.hostile).toBe(false);
-      expect(state.projectiles).toHaveLength(0);
+      expect(state.inkClouds).toHaveLength(0);
 
       squid.pos = { x: x + 90, y: state.player.pos.y };
       const wall = Math.floor((x + 40) / TILE);
       for (let ty = 0; ty < state.world.height; ty++) setSolid(state, wall, ty);
       for (let i = 0; i < 120; i++) step(state, IDLE, DT);
       expect(squid.hostile).toBe(false);
-      expect(state.projectiles).toHaveLength(0);
+      expect(state.inkClouds).toHaveLength(0);
     });
 
-    it('an ink hit damages the diver and inks them, refreshing rather than stacking', () => {
-      const { state, squid, x, y } = squidAt(90);
-      for (let i = 0; i < 120 && state.player.inked === 0; i++) step(state, IDLE, DT);
-      expect(state.player.inked).toBeGreaterThan(0);
-      expect(state.player.hp).toBe(PLAYER.hp - INK.damage);
-      expect(state.events).toContainEqual({ type: 'inked', pos: state.player.pos });
-      expect(state.player.inked).toBeLessThanOrEqual(INK.duration);
+    function addCloud(state: GameState, pos: Vec, vel: Vec = { x: 0, y: 0 }, radius = 10) {
+      const cloud: InkCloud = {
+        pos: { ...pos },
+        vel: { ...vel },
+        radius,
+        radiusStart: radius,
+        radiusEnd: radius,
+        age: 0,
+        life: INK.life,
+        hit: false,
+      };
+      state.inkClouds.push(cloud);
+      return cloud;
+    }
 
-      state.player.inked = 1;
-      state.player.invulnerable = 0;
-      state.projectiles = [
-        { from: 'enemy', pos: { x, y }, vel: { x: 0, y: 0 }, damage: INK.damage, life: 1 },
-      ];
+    it('its cloud expands, slows and dissipates', () => {
+      const { state, squid, x, y } = squidAt(90);
+      step(state, IDLE, DT);
+      const [cloud] = state.inkClouds;
+      expect(cloud.radius).toBeCloseTo(INK.radiusStart, 0);
       squid.timer = 99;
+      state.player.pos = { x, y: y + 400 };
+
+      for (let i = 0; i < Math.round(INK.growTime / DT); i++) step(state, IDLE, DT);
+      expect(cloud.radius).toBeCloseTo(INK.radiusEnd, 1);
+      for (let i = 0; i < Math.round((INK.life - INK.growTime - 0.1) / DT); i++)
+        step(state, IDLE, DT);
+      expect(cloud.radius).toBe(INK.radiusEnd);
+      expect(Math.hypot(cloud.vel.x, cloud.vel.y)).toBeGreaterThan(15);
+      expect(Math.hypot(cloud.vel.x, cloud.vel.y)).toBeLessThan(30);
+      expect(state.inkClouds).toContain(cloud);
+      for (let i = 0; i < 12; i++) step(state, IDLE, DT);
+      expect(state.inkClouds).toHaveLength(0);
+    });
+
+    it('a cloud damages and inks the diver once, refreshing rather than stacking', () => {
+      const { state, squid, x, y } = squidAt(90);
+      squid.timer = 99;
+      addCloud(state, { x, y });
+      step(state, IDLE, DT);
+      expect(state.player.hp).toBe(PLAYER.hp - INK.damage);
+      expect(state.player.inked).toBe(INK.duration);
+      expect(state.events).toContainEqual({ type: 'inked', pos: state.player.pos });
+
+      state.player.invulnerable = 0;
+      state.player.inked = 1;
+      step(state, IDLE, DT);
+      expect(state.player.hp).toBe(PLAYER.hp - INK.damage);
+      expect(state.player.inked).toBeCloseTo(1 - DT);
+      expect(state.events.filter((e) => e.type === 'inked')).toHaveLength(0);
+
+      addCloud(state, { x, y });
       step(state, IDLE, DT);
       expect(state.player.inked).toBe(INK.duration);
+      expect(state.player.hp).toBe(PLAYER.hp - 2 * INK.damage);
     });
 
-    it('ink respects armour and invulnerability, and dies on terrain', () => {
-      const { state, x, y } = squidAt(90);
+    it('a squid gush reaches a diver who stands still', () => {
+      const { state } = squidAt(90);
+      for (let i = 0; i < 180 && state.player.inked === 0; i++) step(state, IDLE, DT);
+      expect(state.player.inked).toBeGreaterThan(0);
+      expect(state.player.hp).toBe(PLAYER.hp - INK.damage);
+    });
+
+    it('a diver outside the cloud takes nothing', () => {
+      const { state, squid, x, y } = squidAt(90);
+      squid.timer = 99;
+      const radius = 10;
+      addCloud(state, { x: x + radius + PLAYER.radius + 1, y }, undefined, radius);
+      for (let i = 0; i < 30; i++) step(state, IDLE, DT);
+      expect(state.player.hp).toBe(PLAYER.hp);
+      expect(state.player.inked).toBe(0);
+    });
+
+    it('cloud ink respects armour and invulnerability', () => {
+      const { state, squid, x, y } = squidAt(90);
+      squid.timer = 99;
+      state.player.invulnerable = 1;
+      addCloud(state, { x, y });
+      step(state, IDLE, DT);
+      expect(state.player.hp).toBe(PLAYER.hp);
+      expect(state.player.inked).toBe(INK.duration);
+
+      state.player.invulnerable = 0;
       state.player.upgrades.armour = true;
-      state.projectiles = [
-        { from: 'enemy', pos: { x, y }, vel: { x: 0, y: 0 }, damage: INK.damage, life: 1 },
-      ];
+      addCloud(state, { x, y });
       step(state, IDLE, DT);
       expect(state.player.hp).toBeCloseTo(PLAYER.hp - INK.damage * ARMOUR_FACTOR);
-
-      const wall = Math.floor((x + 30) / TILE);
-      for (let ty = 0; ty < state.world.height; ty++) setSolid(state, wall, ty);
-      state.enemies = [];
-      state.projectiles = [
-        { from: 'enemy', pos: { x, y }, vel: { x: 95, y: 0 }, damage: INK.damage, life: 2 },
-      ];
-      state.player.pos.y = y + 100;
-      for (let i = 0; i < 30; i++) step(state, IDLE, DT);
-      expect(state.projectiles).toHaveLength(0);
     });
 
-    it('body contact does no damage', () => {
+    it('terrain stops a cloud without removing it', () => {
+      const { state, x, y } = squidAt(90);
+      state.enemies = [];
+      const wall = Math.floor((x + 30) / TILE);
+      for (let ty = 0; ty < state.world.height; ty++) setSolid(state, wall, ty);
+      const cloud = addCloud(state, { x, y }, { x: INK.speed, y: 0 });
+      state.player.pos.y = y + 100;
+      for (let i = 0; i < 60; i++) step(state, IDLE, DT);
+      expect(state.inkClouds).toContain(cloud);
+      expect(cloud.vel).toEqual({ x: 0, y: 0 });
+      expect(cloud.pos.x).toBeLessThan(wall * TILE);
+      expect(cloud.pos.x).toBeGreaterThan(x + 10);
+    });
+
+    it('body contact does no damage beyond the jet cloud it leaves', () => {
       const { state, squid } = squidAt(0);
       squid.timer = 99;
       step(state, IDLE, DT);
-      expect(state.player.hp).toBe(PLAYER.hp);
+      expect(state.player.hp).toBe(PLAYER.hp - INK.damage);
     });
 
     it('retreats when the diver is too close and approaches when too far', () => {
@@ -313,6 +465,34 @@ describe('minor threats', () => {
       close.squid.timer = 99;
       for (let i = 0; i < 20; i++) step(close.state, IDLE, DT);
       expect(close.squid.pos.x - close.x).toBeGreaterThan(ENEMIES.squid.jetTrigger + 10);
+    });
+
+    it('leaves exactly one stationary cloud per jet', () => {
+      const { state, squid, x, y } = squidAt(ENEMIES.squid.jetTrigger - 4);
+      squid.timer = 99;
+      const start = { ...squid.pos };
+      for (let i = 0; i < Math.round(ENEMIES.squid.jetTime / DT) + 10; i++) step(state, IDLE, DT);
+      expect(squid.pos.x).toBeGreaterThan(start.x + 40);
+      expect(state.inkClouds).toHaveLength(1);
+      const [cloud] = state.inkClouds;
+      expect(cloud.pos.x).toBeCloseTo(start.x, 0);
+      expect(cloud.pos.y).toBe(start.y);
+      expect(cloud.vel).toEqual({ x: 0, y: 0 });
+      expect(cloud.radiusStart).toBe(INK.jetCloud.radiusStart);
+      expect(cloud.radiusEnd).toBe(INK.jetCloud.radiusEnd);
+      expect(cloud.life).toBe(INK.jetCloud.life);
+      expect(state.player.pos).toEqual({ x, y });
+    });
+
+    it('leaves a cloud when hit, once even if hit again mid-jet', () => {
+      const { state, squid } = squidAt(80);
+      squid.timer = 99;
+      state.player.upgrades.harpoon = true;
+      for (let i = 0; i < 20; i++) step(state, { ...IDLE, attack: i === 0 }, DT);
+      expect(squid.hp).toBeLessThan(ENEMIES.squid.hp);
+      expect(state.inkClouds).toHaveLength(1);
+      damageEnemy(state, squid, 1, 1);
+      expect(state.inkClouds).toHaveLength(1);
     });
 
     it('the knife kills it and awards points', () => {
