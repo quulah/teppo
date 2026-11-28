@@ -237,6 +237,8 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     });
     return 1.7;
   },
+  lungeWindup: () => 0,
+  lunge: (ctx, dest, t, e) => EFFECTS.teppoArrives(ctx, dest, t, { ...e, type: 'teppoArrives' }),
   tether(ctx, dest, t) {
     tone(ctx, dest, {
       type: 'sawtooth',

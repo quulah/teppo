@@ -203,8 +203,11 @@ export const TEPPO = {
   retreatHp: 10,
   riseSpeed: 450,
   arriveDistance: 80,
-  speed: 22,
-  hoverDistance: 60,
+  /** Waiting: a slow ellipse in the upper lair, `centreDepth` px below the lair's top. */
+  prowl: { centreDepth: 150, radiusX: 140, radiusY: 55, speed: 25 },
+  /** Fighting: orbit the diver, the radius swinging between the two bounds every `radiusPeriod` s. */
+  stalk: { radiusMin: 90, radiusMax: 140, radiusPeriod: 6, speed: 40, radialGain: 2 },
+  lunge: { interval: [7, 5], windup: 0.6, time: 0.5, speed: 170, damage: 18 },
   bolt: {
     count: 3,
     spread: 0.3,

@@ -147,15 +147,28 @@ export interface InkCloud {
 
 export type TeppoState = 'waiting' | 'rising' | 'fighting' | 'stunned' | 'gone';
 
+export interface TeppoAction {
+  kind: 'spear' | 'lunge';
+  phase: 'windup' | 'active';
+  /** Seconds left in the phase. */
+  timer: number;
+  /** Unit vector toward the diver; tracks the diver during the windup, fixed once it ends. */
+  aim: Vec;
+}
+
 export interface Teppo {
   state: TeppoState;
   pos: Vec;
+  /** Current movement in px/s, for animation. */
+  vel: Vec;
+  action: TeppoAction | null;
   hp: number;
   phase: 1 | 2;
   /** Damage taken since the tether attached; null when not tethered. */
   tether: { damage: number } | null;
   warned: boolean;
   boltTimer: number;
+  lungeTimer: number;
   tetherTimer: number;
   stunTimer: number;
 }
@@ -173,6 +186,8 @@ export type SimEvent =
   | { type: 'teppoWarning' }
   | { type: 'teppoArrives'; pos: Vec }
   | { type: 'teppoRetreats'; pos: Vec }
+  | { type: 'lungeWindup'; pos: Vec }
+  | { type: 'lunge'; pos: Vec }
   | { type: 'tether'; pos: Vec }
   | { type: 'tetherBreak'; pos: Vec }
   | { type: 'phase2'; pos: Vec }

@@ -1,5 +1,4 @@
 import {
-  ARMOUR_FACTOR,
   ENEMIES,
   HARPOON,
   INK,
@@ -13,6 +12,7 @@ import {
   WORLD,
 } from './config';
 import { damageEnemy, onBite, spawnEnemy, updateEnemies } from './enemies';
+import { die, hurtPlayer } from './hurt';
 import { createTeppo, damageTeppo, encounterBegun, updateTeppo } from './teppo';
 import type { GameState, Input, Vec } from './types';
 import { generateWorld, isSolid, moveBody } from './world';
@@ -61,23 +61,6 @@ export function createGame(seed: number): GameState {
 
 function near(a: Vec, b: Vec, distance: number): boolean {
   return Math.hypot(a.x - b.x, a.y - b.y) <= distance;
-}
-
-function die(state: GameState): void {
-  state.player.hp = 0;
-  state.outcome = 'dead';
-  state.events.push({ type: 'defeat', pos: { ...state.player.pos } });
-}
-
-/** Returns whether the hit landed. */
-function hurtPlayer(state: GameState, amount: number): boolean {
-  const p = state.player;
-  if (p.invulnerable > 0) return false;
-  p.hp -= amount * (p.upgrades.armour ? ARMOUR_FACTOR : 1);
-  p.invulnerable = PLAYER.invulnerable;
-  state.events.push({ type: 'hurt', pos: { ...p.pos } });
-  if (p.hp <= 0) die(state);
-  return true;
 }
 
 function movePlayer(state: GameState, dt: number, input: Input): void {

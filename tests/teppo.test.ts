@@ -65,13 +65,165 @@ describe('Teppo comes', () => {
   });
 });
 
+describe('Teppo prowls', () => {
+  it('loops slowly in the upper lair while waiting', () => {
+    const state = arena();
+    const lair = ZONES[3];
+    const seen: number[] = [];
+    for (let i = 0; i < 60 * 120; i++) {
+      step(state, IDLE, DT);
+      const { pos, vel } = state.teppo;
+      expect(pos.x).toBeGreaterThan(0);
+      expect(pos.x).toBeLessThan(state.world.width * TILE);
+      expect(pos.y).toBeGreaterThan(lair.top);
+      expect(pos.y).toBeLessThan(lair.top + (lair.bottom - lair.top) / 2);
+      expect(Math.hypot(vel.x, vel.y)).toBeGreaterThan(TEPPO.prowl.speed * 0.3);
+      expect(Math.hypot(vel.x, vel.y)).toBeLessThan(TEPPO.prowl.speed * 1.5);
+      if (i % 600 === 0) seen.push(pos.x);
+    }
+    expect(Math.max(...seen) - Math.min(...seen)).toBeGreaterThan(TEPPO.prowl.radiusX);
+  });
+
+  it('prowls the same way on every run', () => {
+    const a = arena();
+    const b = arena();
+    run(a, 30);
+    run(b, 30);
+    expect(a.teppo.pos).toEqual(b.teppo.pos);
+  });
+
+  it('rises from wherever he is on schedule', () => {
+    const state = arena();
+    state.world.airPockets = [{ pos: { ...state.player.pos }, radius: 1000 }];
+    state.time = TIMING.teppoArrival - 5;
+    run(state, 6);
+    expect(state.teppo.state).not.toBe('waiting');
+  });
+});
+
+describe('Teppo stalks and lunges', () => {
+  /** A fight with every scheduled attack held off. */
+  function stalking(): GameState {
+    const state = fight();
+    state.teppo.lungeTimer = 1e6;
+    state.teppo.tetherTimer = 1e6;
+    state.teppo.boltTimer = 1e6;
+    return state;
+  }
+
+  it('orbits the diver, swinging between the radius bounds', () => {
+    const state = stalking();
+    run(state, 3);
+    let min = Infinity;
+    let max = 0;
+    for (let i = 0; i < 60 * 15; i++) {
+      step(state, IDLE, DT);
+      const d = Math.hypot(
+        state.teppo.pos.x - state.player.pos.x,
+        state.teppo.pos.y - state.player.pos.y,
+      );
+      min = Math.min(min, d);
+      max = Math.max(max, d);
+      expect(Math.hypot(state.teppo.vel.x, state.teppo.vel.y)).toBeGreaterThan(0);
+    }
+    expect(min).toBeGreaterThan(TEPPO.stalk.radiusMin - 8);
+    expect(min).toBeLessThan(TEPPO.stalk.radiusMin + 15);
+    expect(max).toBeLessThan(TEPPO.stalk.radiusMax + 8);
+    expect(max).toBeGreaterThan(TEPPO.stalk.radiusMax - 15);
+  });
+
+  it('keeps circling through terrain', () => {
+    const state = stalking();
+    for (let ty = 0; ty < state.world.height; ty++) setSolid(state, 14, ty);
+    const before = { ...state.teppo.pos };
+    run(state, 5);
+    expect(state.teppo.pos).not.toEqual(before);
+  });
+
+  it('lunges after a telegraph, hurting the diver once', () => {
+    const state = stalking();
+    state.teppo.lungeTimer = 0;
+    const seen = run(state, 0.1);
+    expect(seen).toContain('lungeWindup');
+    expect(state.teppo.action?.phase).toBe('windup');
+    const before = { ...state.teppo.pos };
+    run(state, TEPPO.lunge.windup - 0.1 - DT * 2);
+    expect(state.teppo.pos).toEqual(before);
+    const later = run(state, 0.1);
+    expect(later).toContain('lunge');
+    expect(state.teppo.action?.phase).toBe('active');
+    const rest = run(state, TEPPO.lunge.time + 0.2);
+    expect(rest.filter((e) => e === 'hurt')).toHaveLength(1);
+    expect(state.player.hp).toBe(1e6 - TEPPO.lunge.damage);
+    expect(state.teppo.action).toBeNull();
+  });
+
+  it('dashes along the aim fixed at the end of the windup', () => {
+    const state = stalking();
+    state.teppo.lungeTimer = 0;
+    run(state, TEPPO.lunge.windup + 0.05);
+    const aim = { ...state.teppo.action!.aim };
+    state.player.pos.y -= 40;
+    run(state, 0.1);
+    expect(state.teppo.action!.aim).toEqual(aim);
+    expect(state.teppo.vel.x).toBeCloseTo(aim.x * TEPPO.lunge.speed);
+  });
+
+  it('respects armour and invulnerability', () => {
+    const armoured = stalking();
+    armoured.player.upgrades.armour = true;
+    armoured.teppo.lungeTimer = 0;
+    run(armoured, 2);
+    expect(armoured.player.hp).toBeCloseTo(1e6 - TEPPO.lunge.damage * 0.6);
+
+    const shielded = stalking();
+    shielded.player.invulnerable = 1e6;
+    shielded.teppo.lungeTimer = 0;
+    run(shielded, 2);
+    expect(shielded.player.hp).toBe(1e6);
+  });
+
+  it('lunges more often in phase two', () => {
+    const state = stalking();
+    state.teppo.phase = 2;
+    state.teppo.lungeTimer = 0;
+    step(state, IDLE, DT);
+    expect(state.teppo.lungeTimer).toBe(TEPPO.lunge.interval[1]);
+  });
+
+  it('stops moving and acting when stunned', () => {
+    const state = stalking();
+    state.teppo.state = 'stunned';
+    state.teppo.stunTimer = 1;
+    state.teppo.lungeTimer = 0;
+    const before = { ...state.teppo.pos };
+    run(state, 0.9);
+    expect(state.teppo.pos).toEqual(before);
+    expect(state.teppo.action).toBeNull();
+  });
+});
+
 describe("Teppo's attacks", () => {
   it('fires a spread of bolts that hurt the diver', () => {
     const state = fight();
+    state.teppo.lungeTimer = 1e6;
+    state.teppo.tetherTimer = 1e6;
     run(state, TEPPO.bolt.interval[0] + 0.1);
     expect(state.projectiles.filter((p) => p.from === 'teppo')).toHaveLength(TEPPO.bolt.count);
-    run(state, 1);
+    run(state, 2);
     expect(state.player.hp).toBe(1e6 - TEPPO.bolt.damage);
+  });
+
+  it('holds its bolts back during a windup', () => {
+    const state = fight();
+    state.teppo.tetherTimer = 1e6;
+    state.teppo.lungeTimer = 0;
+    state.teppo.boltTimer = 0.3;
+    run(state, TEPPO.lunge.windup - 0.1);
+    expect(state.teppo.action?.phase).toBe('windup');
+    expect(state.projectiles).toEqual([]);
+    run(state, 0.2);
+    expect(state.projectiles.length).toBeGreaterThan(0);
   });
 
   it('enters phase two below half health, summoning sharks once', () => {
@@ -198,10 +350,12 @@ describe('the retreat', () => {
 
   it('is reachable with the knife', () => {
     const state = fight();
-    state.player.pos.x = state.teppo.pos.x - 20;
     state.teppo.tetherTimer = 1e6;
-    for (let i = 0; i < 1200 && state.teppo.state !== 'gone'; i++)
+    state.teppo.lungeTimer = 1e6;
+    for (let i = 0; i < 1200 && state.teppo.state !== 'gone'; i++) {
+      state.teppo.pos = { x: state.player.pos.x + 20, y: state.player.pos.y };
       step(state, { ...IDLE, attack: true }, DT);
+    }
     expect(state.teppo.state).toBe('gone');
     expect(state.outcome).toBe('playing');
   });
