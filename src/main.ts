@@ -10,6 +10,7 @@ import type { SimEvent } from './sim/types';
 
 const STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 5;
+const NAME_ENTRY_DELAY_MS = 400;
 
 const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement);
 const audio = createAudio();
@@ -24,6 +25,7 @@ let screen: Screen = { kind: 'title', board: loadScores() };
 let accumulator = 0;
 let salveQueued = false;
 let last = performance.now();
+let runEndedAt = 0;
 
 function startRun(): void {
   state = createGame(nextSeed());
@@ -32,7 +34,8 @@ function startRun(): void {
   salveQueued = false;
 }
 
-function endRun(): void {
+function endRun(now: number): void {
+  runEndedAt = now;
   const breakdown = scoreBreakdown(state);
   const board = loadScores();
   screen = {
@@ -60,7 +63,7 @@ function submitName(score: Extract<Screen, { kind: 'score' }>): void {
   score.entering = false;
 }
 
-function onKey({ code, key }: KeyPress): void {
+function onKey({ code, key }: KeyPress, now: number): void {
   audio.resume();
   const typing = screen.kind === 'score' && screen.entering;
   if (code === 'KeyM' && !typing) {
@@ -95,7 +98,9 @@ function onKey({ code, key }: KeyPress): void {
     case 'score':
       if (!screen.entering) {
         if (confirm) startRun();
-      } else if (code === 'Enter') submitName(screen);
+      } else if (code === 'Escape') screen.entering = false;
+      else if (now - runEndedAt < NAME_ENTRY_DELAY_MS) break;
+      else if (code === 'Enter') submitName(screen);
       else if (code === 'Backspace') screen.name = screen.name.slice(0, -1);
       else if (key.length === 1 && screen.name.length < NAME_MAX) screen.name += key;
       break;
@@ -109,7 +114,7 @@ function frame(now: number): void {
   // step() clears state.events each time, so gather a whole frame's worth for audio and renderer.
   const events: SimEvent[] = [];
   state.events = [];
-  for (const press of input.takePresses()) onKey(press);
+  for (const press of input.takePresses()) onKey(press, now);
   events.push(...state.events);
 
   if (screen.kind === 'playing') {
@@ -122,7 +127,7 @@ function frame(now: number): void {
       events.push(...state.events);
     }
     if (accumulator >= STEP) accumulator = 0;
-    if (state.outcome !== 'playing') endRun();
+    if (state.outcome !== 'playing') endRun(now);
   }
   state.events = events;
 
