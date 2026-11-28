@@ -3,6 +3,7 @@ import { scoreBreakdown } from '../sim/score';
 import { encounterBegun } from '../sim/teppo';
 import type { GameState, Resource } from '../sim/types';
 import type { Sprites } from './atlas';
+import { available, type CraftCue } from './craft-cue';
 import { textWidth, type Font } from './font';
 import { UI } from './palette';
 import { bar, clock, panel } from './ui';
@@ -12,6 +13,13 @@ const PIXELS_PER_METRE = 10;
 const RESOURCES: Resource[] = ['shell', 'stone', 'kelp', 'scrap', 'pearl'];
 const BAR_X = 15;
 const BAR_W = 66;
+const RESOURCE_SLOT_W = 32;
+const SMALL_SLOT_W = 24;
+/** Craft-ready pulse: a slow sine, gentle on purpose so it does not read as the blinking warnings. */
+const CUE_HZ = 1;
+const CUE_HALO_ALPHA = 0.3;
+const CUE_TAG_MIN_ALPHA = 0.45;
+const CUE_TAG = 'E CRAFT';
 
 export interface WeaponLabel {
   text: string;
@@ -51,7 +59,7 @@ export interface Hud {
   draw(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
 }
 
-export function createHud(font: Font, sprites: Sprites): Hud {
+export function createHud(font: Font, sprites: Sprites, cue: CraftCue): Hud {
   const icon = (
     ctx: CanvasRenderingContext2D,
     sprite: { w: number; h: number; right: HTMLCanvasElement },
@@ -93,24 +101,49 @@ export function createHud(font: Font, sprites: Sprites): Hud {
       font.drawRight(ctx, clock(state.time), WIDTH - 5, 12, UI.dim);
       font.drawRight(ctx, `SCORE ${scoreBreakdown(state).total}`, WIDTH - 5, 19, UI.highlight);
 
-      const items = RESOURCES.length + 1 + (player.upgrades.ward ? 1 : 0);
-      panel(ctx, 2, HEIGHT - 13, 4 + items * 24, 11);
+      const pulse = (Math.sin(view.time * Math.PI * 2 * CUE_HZ) + 1) / 2;
+      const cued = cue.ingredients(state);
+      const panelW =
+        4 +
+        RESOURCES.length * RESOURCE_SLOT_W +
+        SMALL_SLOT_W * (1 + (player.upgrades.ward ? 1 : 0));
+      panel(ctx, 2, HEIGHT - 13, panelW, 11);
       let x = 5;
       for (const kind of RESOURCES) {
         const count = player.inventory[kind];
+        const held = String(count);
+        const glow = cued.has(kind) ? pulse : 0;
+        if (glow > 0) {
+          ctx.globalAlpha = CUE_HALO_ALPHA * glow;
+          ctx.fillStyle = UI.highlight;
+          ctx.fillRect(x - 2, HEIGHT - 12, RESOURCE_SLOT_W - 1, 9);
+        }
         ctx.globalAlpha = count > 0 ? 1 : 0.4;
         icon(ctx, sprites.nodes[kind], x, HEIGHT - 11);
-        font.draw(ctx, `x${count}`, x + 9, HEIGHT - 10, UI.text);
-        x += 24;
+        font.draw(ctx, held, x + 9, HEIGHT - 10, UI.text);
+        if (glow > 0) {
+          ctx.globalAlpha = glow;
+          font.draw(ctx, held, x + 9, HEIGHT - 10, UI.highlight);
+          ctx.globalAlpha = count > 0 ? 1 : 0.4;
+        }
+        font.draw(ctx, `/${available(state, kind)}`, x + 9 + textWidth(held), HEIGHT - 10, UI.dim);
+        x += RESOURCE_SLOT_W;
       }
       ctx.globalAlpha = player.salves > 0 ? 1 : 0.4;
       icon(ctx, sprites.salve, x + 1, HEIGHT - 11);
       font.draw(ctx, `x${player.salves}`, x + 9, HEIGHT - 10, UI.text);
-      x += 24;
+      x += SMALL_SLOT_W;
       ctx.globalAlpha = 1;
       if (player.upgrades.ward) {
         icon(ctx, sprites.ward, x, HEIGHT - 11);
         font.draw(ctx, `x${player.wardCharges}`, x + 9, HEIGHT - 10, UI.good);
+      }
+      if (cued.size > 0) {
+        const tagW = textWidth(CUE_TAG) + 6;
+        panel(ctx, 2 + panelW + 2, HEIGHT - 13, tagW, 11);
+        ctx.globalAlpha = CUE_TAG_MIN_ALPHA + (1 - CUE_TAG_MIN_ALPHA) * pulse;
+        font.draw(ctx, CUE_TAG, 2 + panelW + 5, HEIGHT - 10, UI.highlight);
+        ctx.globalAlpha = 1;
       }
 
       drawRopeHint(ctx, font, view, state);

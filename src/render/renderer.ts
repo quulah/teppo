@@ -9,6 +9,7 @@ import { drawGateDark, drawGateHint } from './gate';
 import { createCraftNotice, drawReminder } from './guidance';
 import { drawHelpHint } from './help';
 import { drawCageProgress, drawLairHints } from './hints';
+import { createCraftCue } from './craft-cue';
 import { createHud } from './hud';
 import { createInkTracker, createInkWisps, drawInkVeil } from './ink';
 import { createInkClouds } from './inkclouds';
@@ -39,7 +40,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const lighting = createLighting();
   const particles = createParticles();
   const entities = createEntities(sprites);
-  const hud = createHud(font, sprites);
+  const craftCue = createCraftCue();
+  const hud = createHud(font, sprites, craftCue);
   const screens = createScreens(font, sprites);
   const retreat = createRetreatTracker();
   const fish = createFish();
@@ -142,6 +144,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     placeCamera(state);
     fish.update(state, view, dt);
     craftNotice.update(state, dt, screen.kind === 'playing');
+    craftCue.update(state, screen.kind === 'crafting');
     if (screen.kind === 'title') {
       drawBackdrop(state);
       return screens.title(ctx, view, screen.board);
