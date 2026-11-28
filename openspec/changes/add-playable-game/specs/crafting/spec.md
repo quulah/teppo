@@ -18,6 +18,13 @@ A new run SHALL start with one kelp salve.
 - **WHEN** a run starts
 - **THEN** the diver holds one salve and no upgrades
 
+### Requirement: Item descriptions
+Item descriptions SHALL say what the player does with the item, and SHALL NOT name or describe Teppo or his attacks. The harpoon gun's description SHALL say that the attack key fires it. When an upgrade is crafted a short notice SHALL tell the player how to use it.
+
+#### Scenario: Harpoon crafted
+- **WHEN** the player crafts the harpoon gun
+- **THEN** a notice says it is ready and which key fires it
+
 ### Requirement: Recipes
 The game SHALL offer these recipes. Upgrades are one-time; the salve is repeatable.
 
@@ -27,7 +34,7 @@ The game SHALL offer these recipes. Upgrades are one-time; the salve is repeatab
 | Shell armour | 4 shell, 1 kelp | Damage taken reduced |
 | Air tank | 3 scrap, 2 shell | Oxygen capacity increased and refilled |
 | Dive lamp | 2 scrap, 1 pearl | Larger light radius; required to pass the deep gate |
-| Tide ward | 3 pearl, 2 stone | Breaks Teppo's drag once per charge, three charges |
+| Tide ward | 3 pearl, 2 stone | Wards off the deep, three uses |
 | Kelp salve | 2 kelp | Consumable; restores health when used with Q |
 
 #### Scenario: Craft the harpoon gun

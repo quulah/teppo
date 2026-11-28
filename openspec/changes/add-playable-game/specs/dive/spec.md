@@ -52,7 +52,7 @@ The world SHALL contain collectable nodes for shell, stone, kelp, scrap and pear
 - **THEN** the node disappears, the shell count increases by one and the score increases
 
 ### Requirement: Minor threats
-The game SHALL include jellyfish (drift, hurt on contact), turtles (passive until the diver comes close or hits them, then bite), sharks (patrol, chase the diver on sight, bite) and anglerfish (Abyss only, lure light, lunge). Each SHALL be killable with the diver's attack and award score when killed. Taking damage SHALL grant the diver a short invulnerability window.
+The game SHALL include jellyfish (drift, hurt on contact), turtles (passive until the diver comes close or hits them, then bite), sharks (patrol, chase the diver on sight, bite, then back off), anglerfish (Abyss only, lure light, lunge) and squid (Kelp Forest and Abyss, keep their distance and spit ink). Each SHALL be killable with the diver's attack and award score when killed. Taking damage SHALL grant the diver a short invulnerability window.
 
 #### Scenario: Disturb a turtle
 - **WHEN** the diver swims within the turtle's disturb radius
@@ -70,8 +70,32 @@ The game SHALL include jellyfish (drift, hurt on contact), turtles (passive unti
 - **WHEN** the diver swims away from a chasing shark
 - **THEN** the shark is slower than the diver and gives up after losing sight for a few seconds
 
+#### Scenario: Sharks do not chase forever
+- **WHEN** a shark has chased for several seconds
+- **THEN** it gives up and ignores the diver for a while, even with the diver in sight
+
+#### Scenario: Hit and run
+- **WHEN** a shark bites the diver
+- **THEN** it backs off for a moment before it can attack again
+
+#### Scenario: Squid ink
+- **WHEN** a squid has line of sight to the diver within its sight range
+- **THEN** it keeps its distance and spits ink at the diver at intervals
+
+#### Scenario: Inked
+- **WHEN** an ink shot hits the diver
+- **THEN** the diver takes light damage and the screen darkens for a few seconds, shrinking the visible area around the diver
+
+#### Scenario: Squid jets away
+- **WHEN** the diver comes close to a squid or hits it
+- **THEN** the squid jets away quickly
+
 ### Requirement: Attack
-The diver SHALL start with a short-range knife. Attacks SHALL have a cooldown and face the diver's last horizontal direction.
+The diver SHALL start with a short-range knife. Attacks SHALL have a cooldown and face the diver's last horizontal direction. The harpoon gun, once crafted, SHALL replace the knife on the same attack key and fire in the direction the diver last swam, in any of eight directions.
+
+#### Scenario: Aimed harpoon
+- **WHEN** the diver with the harpoon gun swims upward and then attacks
+- **THEN** the harpoon flies upward
 
 #### Scenario: Knife hit
 - **WHEN** the player attacks with an enemy inside the knife arc

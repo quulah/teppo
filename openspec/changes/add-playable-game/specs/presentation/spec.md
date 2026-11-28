@@ -32,6 +32,34 @@ The pearl SHALL glow brightly and the cage SHALL hold a visible murloc. When Tep
 - **WHEN** Teppo retreats
 - **THEN** he fades out of view and the objectives' hints appear
 
+### Requirement: Ambient wildlife
+Each zone SHALL be populated with harmless fish that swim around without interacting: schools of small fish that scatter when the diver comes near and regroup afterwards, and some larger, slow fish. The species and colours SHALL vary by zone. Fish SHALL stay in open water and SHALL NOT affect gameplay.
+
+#### Scenario: Swimming through a school
+- **WHEN** the diver swims into a school of fish
+- **THEN** the fish scatter away from the diver and regroup later
+
+### Requirement: Mystery
+Before Teppo appears, the game SHALL NOT name him, describe his attacks or announce when he will arrive; hints about the deep SHALL be ominous but vague. His name MAY appear once he does.
+
+#### Scenario: Title and warning
+- **WHEN** the title screen is shown or the arrival warning fires
+- **THEN** the text suggests something waits in the deep without naming Teppo or showing a countdown
+
+### Requirement: Weapon feedback
+The HUD SHALL show the diver's current weapon. At the start of a run a brief control reminder SHALL be shown, and the crafting menu SHALL show how each upgrade is used.
+
+#### Scenario: First seconds of a dive
+- **WHEN** a run starts
+- **THEN** a short control reminder is visible and fades after several seconds
+
+### Requirement: Squid ink
+While inked the screen SHALL fade darker and the diver's visible light area SHALL shrink, easing back as the effect ends. Ink projectiles SHALL be clearly visible.
+
+#### Scenario: Ink wears off
+- **WHEN** the ink effect ends
+- **THEN** the screen eases back to normal over about a second
+
 ### Requirement: Living water
 Kelp and other plants SHALL sway continuously, with fronds bending along their length. Bubbles SHALL rise from the diver and from air pockets, and drifting particles SHALL give a sense of depth and current.
 
@@ -58,7 +86,7 @@ Music SHALL be synthesised at runtime in three moods: calm (slow, ambient) when 
 - **THEN** the music crossfades to boss techno and stays there until the run ends
 
 ### Requirement: Sound effects
-Collecting, attacking, hitting, taking damage, crafting, low oxygen, Teppo's arrival, Teppo's retreat, each win ending and defeat SHALL each have a distinct synthesised sound.
+Collecting, attacking, hitting, taking damage, squid ink spits and hits, crafting, low oxygen, Teppo's arrival, Teppo's retreat, each win ending and defeat SHALL each have a distinct synthesised sound.
 
 #### Scenario: Collect sound
 - **WHEN** the diver collects a resource

@@ -42,6 +42,7 @@ e2e/                   Playwright smoke test
 ```ts
 type Mood = 'calm' | 'danger' | 'boss';
 type Outcome = 'playing' | 'dead' | 'dragged' | 'pearl' | 'friend';
+type EnemyKind = 'jellyfish' | 'turtle' | 'shark' | 'anglerfish' | 'squid'; // Player gains `inked` seconds; events `inkSpit` and `inked`
 type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
 
@@ -90,7 +91,9 @@ Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 580 ti
 | Salve | heals 35 |
 | Jellyfish | hp 10, 8 damage, 100 points |
 | Turtle | hp 40, 6 damage, disturb radius 28 px, chase speed 30 px/s, gives up after 2 s or 48 px from home, 4 s calm-down, 150 points |
-| Shark | hp 36, 12 damage, sight 90 px, speed 60 px/s, gives up after 3 s without sight or beyond 160 px, 300 points |
+| Shark | hp 36, 12 damage, sight 90 px, speed 60 px/s, gives up after 3 s without sight or beyond 160 px or after 6 s of chasing (then ignores the diver for 8 s), backs off for 2.5 s after a bite, 300 points |
+| Squid | hp 24, ink hit 5 damage, sight 150 px, keeps 70-110 px from the diver, ink every 2.4 s at 95 px/s (life 2.5 s, radius 4), inked 4.5 s (refreshes, does not stack), jets away at 140 px/s for 0.6 s when hit or when the diver is within 36 px, 250 points; Kelp Forest and Abyss only |
+| Harpoon aim | 8-way along the diver's last non-zero movement direction; defaults to facing |
 | Anglerfish | hp 30, 16 damage, lunge 150 px/s, 350 points |
 | Treasure values | shell 20, stone 10, kelp 10, scrap 40, pearl 150 |
 | Teppo | hp 320, floor 10 (retreats at 10, `TEPPO.retreatHp`), rise speed 450 px/s; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
