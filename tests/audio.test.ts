@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createAudio } from '../src/audio/audio';
+import { echoes } from '../src/audio/endings';
 import { ROOT, midiToFreq, scaleNote } from '../src/audio/notes';
 
 describe('notes', () => {
@@ -14,6 +15,16 @@ describe('notes', () => {
     expect([0, 1, 2, 3, 4, 5].map((d) => scaleNote(root, d) - root)).toEqual([0, 3, 5, 7, 10, 12]);
     expect(scaleNote(root, -1) - root).toBe(-2);
     expect(scaleNote(root, 10) - root).toBe(24);
+  });
+});
+
+describe('echoes', () => {
+  it('starts with the dry signal and decays', () => {
+    const list = echoes(3, 0.2, 0.5);
+    expect(list).toHaveLength(4);
+    expect(list[0]).toEqual({ offset: 0, gain: 1 });
+    expect(list[3].offset).toBeCloseTo(0.6);
+    expect(list[3].gain).toBeCloseTo(0.125);
   });
 });
 

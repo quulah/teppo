@@ -1,4 +1,5 @@
 import type { Resource, SimEvent } from '../sim/types';
+import { friendEnding, pearlEnding } from './endings';
 import { noise, tone } from './synth';
 
 const MIN_GAP = 0.04;
@@ -12,7 +13,14 @@ const PICKUP_FREQ: Record<Exclude<Resource, 'pearl'>, number> = {
   scrap: 523,
 };
 const SPARKLE = [1175, 1480, 1760, 2349];
-const FANFARE = [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66];
+const GONG_BASE = 174.61;
+/** Inharmonic partials as [ratio, gain, seconds]. */
+const GONG: [number, number, number][] = [
+  [1, 0.14, 2.8],
+  [2.76, 0.08, 2],
+  [5.4, 0.05, 1.3],
+  [8.93, 0.03, 0.8],
+];
 const DOOM = [349.23, 293.66, 233.08, 174.61];
 
 type Effect<T extends SimEvent['type']> = (
@@ -247,26 +255,55 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     });
     return 1.6;
   },
-  teppoRetreats: (ctx, dest, t, e) =>
-    EFFECTS.teppoArrives(ctx, dest, t, { type: 'teppoArrives', pos: e.pos }),
-  claim(ctx, dest, t) {
-    FANFARE.forEach((freq, i) => {
-      const start = t + i * 0.12;
-      tone(ctx, dest, { type: 'triangle', freq, start, dur: 0.3, gain: 0.16 });
-      tone(ctx, dest, { type: 'square', freq, start, dur: 0.2, gain: 0.04, lowpass: 2500 });
-    });
-    for (const freq of [587.33, 739.99, 880, 1174.66]) {
+  teppoRetreats(ctx, dest, t) {
+    for (const detune of [-8, 8]) {
       tone(ctx, dest, {
-        type: 'triangle',
-        freq,
-        start: t + FANFARE.length * 0.12,
-        dur: 1.4,
-        attack: 0.02,
-        gain: 0.1,
+        type: 'sawtooth',
+        freq: 80,
+        freqEnd: 30,
+        detune,
+        start: t,
+        dur: 3,
+        attack: 0.4,
+        gain: 0.16,
+        lowpass: 400,
+        lowpassEnd: 70,
       });
     }
-    return 2.4;
+    tone(ctx, dest, {
+      type: 'sine',
+      freq: 70,
+      freqEnd: 32,
+      start: t,
+      dur: 3,
+      attack: 0.3,
+      gain: 0.35,
+    });
+    GONG.forEach(([ratio, gain, dur]) =>
+      tone(ctx, dest, {
+        type: 'sine',
+        freq: GONG_BASE * ratio,
+        start: t + 0.15,
+        dur,
+        attack: 0.01,
+        gain,
+      }),
+    );
+    noise(ctx, dest, {
+      filter: 'bandpass',
+      freq: 500,
+      freqEnd: 150,
+      q: 1.2,
+      start: t,
+      dur: 3,
+      attack: 1,
+      release: 1.8,
+      gain: 0.25,
+    });
+    return 3.1;
   },
+  claim: (ctx, dest, t, e) =>
+    e.ending === 'pearl' ? pearlEnding(ctx, dest, t) : friendEnding(ctx, dest, t),
   defeat(ctx, dest, t) {
     DOOM.forEach((freq, i) => {
       tone(ctx, dest, {

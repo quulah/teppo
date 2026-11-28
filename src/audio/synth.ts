@@ -18,6 +18,8 @@ export interface ToneOptions {
   freqEnd?: number;
   detune?: number;
   lowpass?: number;
+  /** Sweeps the low-pass cutoff to this value over the note. */
+  lowpassEnd?: number;
   q?: number;
 }
 
@@ -75,7 +77,7 @@ export function tone(ctx: BaseAudioContext, dest: AudioNode, o: ToneOptions): vo
   const env = ctx.createGain();
   envelope(env.gain, o.start, o.dur, o.gain, o.attack, o.release);
   const filter = o.lowpass
-    ? makeFilter(ctx, 'lowpass', o.lowpass, o.q, o.start, undefined, end)
+    ? makeFilter(ctx, 'lowpass', o.lowpass, o.q, o.start, o.lowpassEnd, end)
     : null;
   if (filter) {
     osc.connect(filter);
