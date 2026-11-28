@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { KNIFE, PLAYER, TILE, TREASURE } from '../src/sim/config';
+import {
+  ENEMIES,
+  HARPOON,
+  KNIFE,
+  PLAYER,
+  TEPPO,
+  TILE,
+  TIMING,
+  TREASURE,
+  WORLD,
+} from '../src/sim/config';
 import { spawnEnemy } from '../src/sim/enemies';
 import { createRng } from '../src/sim/rng';
 import { createGame, step } from '../src/sim/step';
@@ -138,7 +148,7 @@ describe('attack', () => {
     step(state, { ...IDLE, attack: true }, DT);
     expect(state.projectiles).toHaveLength(1);
     run(state, IDLE, 1);
-    expect(shark.hp).toBe(45 - 18);
+    expect(shark.hp).toBe(ENEMIES.shark.hp - HARPOON.damage);
     expect(state.projectiles).toEqual([]);
   });
 });
@@ -162,5 +172,46 @@ describe('damage', () => {
     state.enemies = [spawnEnemy('jellyfish', { ...state.player.pos })];
     step(state, IDLE, DT);
     expect(state.player.hp).toBeCloseTo(PLAYER.hp - 8 * 0.6, 5);
+  });
+});
+
+describe('deep gate', () => {
+  const down: Input = { ...IDLE, moveY: 1 };
+
+  function nearGate(): GameState {
+    const state = arena();
+    state.player.pos = { x: 240, y: WORLD.gateDepth - 10 };
+    state.world.airPockets = [{ pos: { ...state.player.pos }, radius: 1e6 }];
+    return state;
+  }
+
+  it('stops a diver without the lamp at the gate but lets them slide and rise', () => {
+    const state = nearGate();
+    run(state, down, 1);
+    expect(state.player.pos.y).toBeLessThanOrEqual(WORLD.gateDepth);
+    expect(state.player.pos.y).toBeGreaterThan(WORLD.gateDepth - 1);
+    const x = state.player.pos.x;
+    run(state, { ...down, moveX: 1 }, 0.5);
+    expect(state.player.pos.x).toBeGreaterThan(x);
+    expect(state.player.pos.y).toBeLessThanOrEqual(WORLD.gateDepth);
+    run(state, { ...IDLE, moveY: -1 }, 0.5);
+    expect(state.player.pos.y).toBeLessThan(WORLD.gateDepth - 20);
+  });
+
+  it('lets a diver with the lamp swim past the gate', () => {
+    const state = nearGate();
+    state.player.upgrades.lamp = true;
+    run(state, down, 1);
+    expect(state.player.pos.y).toBeGreaterThan(WORLD.gateDepth + 50);
+  });
+
+  it('does not stop Teppo rising to a diver above the gate', () => {
+    const state = nearGate();
+    state.time = TIMING.teppoArrival;
+    step(state, IDLE, DT);
+    expect(state.teppo.state).toBe('rising');
+    run(state, IDLE, 10);
+    expect(state.teppo.state).toBe('fighting');
+    expect(state.teppo.pos.y).toBeLessThan(WORLD.gateDepth + TEPPO.arriveDistance + 1);
   });
 });

@@ -96,7 +96,11 @@ export interface Enemy {
   hostile: boolean;
   /** Anglerfish lunge direction. */
   vel: Vec;
-  /** Anglerfish: lunge time left while hostile, rest time left otherwise. */
+  /**
+   * Anglerfish: lunge time left while hostile, rest time left otherwise.
+   * Turtle: chase time left while hostile, calm-down left otherwise.
+   * Shark: seconds left without line of sight while hostile.
+   */
   timer: number;
   /** Seconds left of not acting after being hit. */
   stun: number;

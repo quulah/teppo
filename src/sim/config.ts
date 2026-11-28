@@ -4,7 +4,7 @@ export const TILE = 16;
 
 export const WORLD = {
   widthTiles: 30,
-  heightTiles: 150,
+  heightTiles: 580,
   startDepth: 24,
   /** Without the dive lamp the diver cannot swim below this depth. */
   gateDepth: 8400,
@@ -19,7 +19,7 @@ export const WORLD = {
   ledgeChance: 0.15,
   ledgeLengthMin: 3,
   ledgeLengthMax: 11,
-  airPocketSpacing: 250,
+  airPocketSpacing: 800,
   airPocketRadius: 14,
   /** No creature spawns above this depth. */
   safeDepth: 140,
@@ -28,10 +28,10 @@ export const WORLD = {
 };
 
 export const ZONES: Zone[] = [
-  { name: 'shallows', top: 0, bottom: 700 },
-  { name: 'kelp', top: 700, bottom: 1500 },
-  { name: 'abyss', top: 1500, bottom: 2200 },
-  { name: 'lair', top: 2200, bottom: 2400 },
+  { name: 'shallows', top: 0, bottom: 2000 },
+  { name: 'kelp', top: 2000, bottom: 4600 },
+  { name: 'abyss', top: 4600, bottom: 8800 },
+  { name: 'lair', top: 8800, bottom: 9280 },
 ];
 
 export const ZONE_TABLES: Record<
@@ -43,21 +43,21 @@ export const ZONE_TABLES: Record<
   }
 > = {
   shallows: {
-    nodes: { shell: 8, stone: 6, kelp: 4 },
-    enemies: { jellyfish: 4, turtle: 2 },
-    plants: 14,
+    nodes: { shell: 23, stone: 17, kelp: 11 },
+    enemies: { jellyfish: 11, turtle: 6 },
+    plants: 40,
   },
   kelp: {
-    nodes: { shell: 5, stone: 5, kelp: 8, scrap: 5, pearl: 1 },
-    enemies: { jellyfish: 4, turtle: 2, shark: 3 },
-    plants: 22,
+    nodes: { shell: 16, stone: 16, kelp: 26, scrap: 16, pearl: 3 },
+    enemies: { jellyfish: 13, turtle: 7, shark: 10 },
+    plants: 72,
   },
   abyss: {
-    nodes: { shell: 2, stone: 4, kelp: 2, scrap: 5, pearl: 4 },
-    enemies: { jellyfish: 3, shark: 2, anglerfish: 4 },
-    plants: 6,
+    nodes: { shell: 12, stone: 24, kelp: 12, scrap: 30, pearl: 24 },
+    enemies: { jellyfish: 18, shark: 12, anglerfish: 24 },
+    plants: 36,
   },
-  lair: { nodes: { pearl: 1 }, enemies: {}, plants: 0 },
+  lair: { nodes: { pearl: 2 }, enemies: {}, plants: 0 },
 };
 
 export const PLAYER = {
@@ -73,9 +73,10 @@ export const PLAYER = {
   collectRadius: 10,
   lightRadius: 48,
   lampLightRadius: 80,
+  startSalves: 1,
 };
 
-export const KNIFE = { damage: 12, reach: 18, cooldown: 0.35 };
+export const KNIFE = { damage: 14, reach: 18, cooldown: 0.35 };
 export const HARPOON = { damage: 18, speed: 220, cooldown: 0.55, life: 1.2, radius: 3 };
 export const HIT = { knockback: 12, stun: 0.25 };
 
@@ -85,8 +86,8 @@ export const WARD_CHARGES = 3;
 export const SALVE_HEAL = 35;
 
 export const RECIPE_COSTS: Record<RecipeId, Partial<Record<Resource, number>>> = {
-  harpoon: { stone: 3, kelp: 2 },
-  armour: { shell: 5, kelp: 2 },
+  harpoon: { stone: 2, kelp: 1 },
+  armour: { shell: 4, kelp: 1 },
   tank: { scrap: 3, shell: 2 },
   lamp: { scrap: 2, pearl: 1 },
   ward: { pearl: 3, stone: 2 },
@@ -106,27 +107,37 @@ export const ENEMIES = {
   jellyfish: { hp: 10, damage: 8, points: 100, radius: 5, bobSpeed: 1.5, bobRange: 12 },
   turtle: {
     hp: 40,
-    damage: 12,
+    damage: 6,
     points: 150,
     radius: 7,
     disturbRadius: 28,
     patrolSpeed: 15,
     patrolRange: 32,
-    speed: 45,
+    speed: 30,
+    /** Seconds of chasing before it gives up. */
+    giveUp: 2,
+    /** Chase ends beyond this distance from home. */
+    leash: 48,
+    /** Seconds after giving up during which proximity does not disturb it. */
+    calmDown: 4,
   },
   shark: {
-    hp: 45,
-    damage: 18,
+    hp: 36,
+    damage: 12,
     points: 300,
     radius: 7,
-    sight: 110,
+    sight: 90,
     patrolSpeed: 35,
     patrolRange: 56,
-    speed: 85,
+    speed: 60,
+    /** Seconds without line of sight before it gives up. */
+    giveUp: 3,
+    /** Chase ends beyond this distance from the diver. */
+    leash: 160,
   },
   anglerfish: {
     hp: 30,
-    damage: 22,
+    damage: 16,
     points: 350,
     radius: 6,
     trigger: 64,

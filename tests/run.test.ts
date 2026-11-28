@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { TILE } from '../src/sim/config';
+import { TILE, WORLD } from '../src/sim/config';
 import { RECIPES, craft } from '../src/sim/crafting';
 import { scoreBreakdown } from '../src/sim/score';
 import { createGame, step } from '../src/sim/step';
-import type { GameState, Input, World } from '../src/sim/types';
+import type { GameState, Input, Vec, World } from '../src/sim/types';
 import { tileSolid } from '../src/sim/world';
 import { DT, IDLE } from './helpers';
 
-/** Tile distances to the bottom of the lair, by breadth-first search. */
-function distanceField(world: World): Int32Array {
+/** Tile distances to a goal tile, by breadth-first search. */
+function distanceField(world: World, goal: Vec): Int32Array {
   const dist = new Int32Array(world.width * world.height).fill(-1);
-  const queue = [[Math.floor(world.width / 2), world.height - 2]];
+  const queue = [[Math.floor(goal.x / TILE), Math.floor(goal.y / TILE)]];
   dist[queue[0][1] * world.width + queue[0][0]] = 0;
   for (let i = 0; i < queue.length; i++) {
     const [tx, ty] = queue[i];
@@ -28,9 +28,40 @@ function distanceField(world: World): Int32Array {
   return dist;
 }
 
-/** Swims down the shortest path, then at Teppo; always attacking, crafting and healing. */
-function bot(state: GameState, dist: Int32Array): Input {
+interface Route {
+  lair: Int32Array;
+  pockets: Int32Array[];
+  /** Index of the air pocket being visited to refill, if any. */
+  visiting: number | null;
+}
+
+function planRoute(world: World): Route {
+  const lair = { x: (world.width / 2) * TILE, y: (world.height - 2) * TILE };
+  return {
+    lair: distanceField(world, lair),
+    pockets: world.airPockets.map((a) => distanceField(world, a.pos)),
+    visiting: null,
+  };
+}
+
+/**
+ * Swims down the shortest path, then at Teppo; always attacking, crafting and healing.
+ * Detours to the nearest air pocket whenever oxygen runs low.
+ */
+function bot(state: GameState, route: Route): Input {
   const { world, player, teppo } = state;
+  const here = Math.floor(player.pos.y / TILE) * world.width + Math.floor(player.pos.x / TILE);
+  if (route.visiting === null && player.oxygen < 45) {
+    let best = -1;
+    world.airPockets.forEach((a, i) => {
+      const usable = player.upgrades.lamp || a.pos.y < WORLD.gateDepth;
+      if (usable && (best < 0 || route.pockets[i][here] < route.pockets[best][here])) best = i;
+    });
+    if (best >= 0) route.visiting = best;
+  }
+  if (route.visiting !== null && player.oxygen >= player.oxygenMax * 0.95) route.visiting = null;
+  const dist = route.visiting === null ? route.lair : route.pockets[route.visiting];
+
   let target = teppo.pos;
   if (teppo.state === 'waiting') {
     const tx = Math.floor(player.pos.x / TILE);
@@ -59,10 +90,14 @@ function bot(state: GameState, dist: Int32Array): Input {
 describe('full run', () => {
   it.each([1, 2, 3, 4, 5, 6, 7, 8])('bot on seed %i reaches a terminal outcome', (seed) => {
     const state = createGame(seed);
-    const dist = distanceField(state.world);
+    const route = planRoute(state.world);
     for (let i = 0; i < 300 * 60 && state.outcome === 'playing'; i++) {
-      if (i % 60 === 0) for (const recipe of RECIPES) craft(state, recipe.id);
-      step(state, bot(state, dist), DT);
+      if (i % 60 === 0) {
+        // The lamp goes first: the tank would otherwise take the scrap the gate needs.
+        craft(state, 'lamp');
+        for (const recipe of RECIPES) craft(state, recipe.id);
+      }
+      step(state, bot(state, route), DT);
     }
     expect(state.outcome).not.toBe('playing');
     expect(state.player.maxDepth).toBeGreaterThan(300);

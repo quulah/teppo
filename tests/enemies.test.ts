@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, TILE } from '../src/sim/config';
+import { ENEMIES, PLAYER, TILE } from '../src/sim/config';
 import { spawnEnemy } from '../src/sim/enemies';
 import { step } from '../src/sim/step';
 import { DT, IDLE, arena, setSolid } from './helpers';
@@ -26,9 +26,52 @@ describe('minor threats', () => {
     expect(state.player.hp).toBe(PLAYER.hp);
 
     turtle.pos = { x: x + 25, y };
-    for (let i = 0; i < 120; i++) step(state, IDLE, DT);
+    turtle.home = { ...turtle.pos };
+    for (let i = 0; i < 60; i++) step(state, IDLE, DT);
     expect(turtle.hostile).toBe(true);
-    expect(state.player.hp).toBeLessThan(PLAYER.hp);
+    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.turtle.damage);
+  });
+
+  it('turtle gives up after chasing, goes home and cannot be disturbed for a while', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const turtle = spawnEnemy('turtle', { x: x + 25, y });
+    state.enemies = [turtle];
+    for (let i = 0; i < 30; i++) step(state, IDLE, DT);
+    expect(turtle.hostile).toBe(true);
+
+    // Keeping the diver within reach would be bitten, so hover just outside it.
+    const hover = () => (state.player.pos = { x: turtle.pos.x + 20, y: turtle.pos.y });
+    let chased = 0;
+    while (turtle.hostile && chased < 600) {
+      hover();
+      step(state, IDLE, DT);
+      chased++;
+    }
+    expect(chased * DT).toBeLessThanOrEqual(ENEMIES.turtle.giveUp + 0.1);
+
+    for (let i = 0; i < Math.round((ENEMIES.turtle.calmDown - 0.3) / DT); i++) {
+      hover();
+      step(state, IDLE, DT);
+      expect(turtle.hostile).toBe(false);
+    }
+    for (let i = 0; i < 30; i++) {
+      hover();
+      step(state, IDLE, DT);
+    }
+    expect(turtle.hostile).toBe(true);
+  });
+
+  it('turtle gives up when it is dragged beyond its leash', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const turtle = spawnEnemy('turtle', { x: x + 25, y });
+    state.enemies = [turtle];
+    for (let i = 0; i < 10; i++) step(state, IDLE, DT);
+    expect(turtle.hostile).toBe(true);
+    turtle.pos.x = turtle.home.x - ENEMIES.turtle.leash - 1;
+    step(state, IDLE, DT);
+    expect(turtle.hostile).toBe(false);
   });
 
   it('turtle turns hostile when hit', () => {
@@ -45,11 +88,11 @@ describe('minor threats', () => {
   it('shark chases on sight and sets the danger mood, which lingers', () => {
     const state = arena();
     const { x, y } = state.player.pos;
-    const shark = spawnEnemy('shark', { x: x + 100, y });
+    const shark = spawnEnemy('shark', { x: x + 80, y });
     state.enemies = [shark];
     for (let i = 0; i < 30; i++) step(state, IDLE, DT);
     expect(shark.hostile).toBe(true);
-    expect(shark.pos.x).toBeLessThan(x + 100 - 30);
+    expect(shark.pos.x).toBeLessThan(x + 80 - 25);
     expect(state.mood).toBe('danger');
 
     state.enemies = [];
@@ -57,6 +100,39 @@ describe('minor threats', () => {
     expect(state.mood).toBe('danger');
     for (let i = 0; i < 90; i++) step(state, IDLE, DT);
     expect(state.mood).toBe('calm');
+  });
+
+  it('shark is outpaced by a diver swimming away and gives up beyond its leash', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const shark = spawnEnemy('shark', { x, y: y - 60 });
+    state.enemies = [shark];
+    const away = { ...IDLE, moveY: 1 as const };
+    step(state, IDLE, DT);
+    expect(shark.hostile).toBe(true);
+    let gap = state.player.pos.y - shark.pos.y;
+    for (let i = 0; i < 120; i++) step(state, away, DT);
+    expect(state.player.pos.y - shark.pos.y).toBeGreaterThan(gap);
+    for (let i = 0; i < 20 * 60 && shark.hostile; i++) step(state, away, DT);
+    expect(shark.hostile).toBe(false);
+    gap = state.player.pos.y - shark.pos.y;
+    expect(gap).toBeGreaterThan(ENEMIES.shark.leash);
+    expect(Math.hypot(shark.home.x - shark.pos.x, shark.home.y - shark.pos.y)).toBeLessThan(1);
+  });
+
+  it('shark gives up after losing sight of the diver for a few seconds', () => {
+    const state = arena();
+    const { x, y } = state.player.pos;
+    const shark = spawnEnemy('shark', { x: x + 60, y });
+    state.enemies = [shark];
+    for (let i = 0; i < 6; i++) step(state, IDLE, DT);
+    expect(shark.hostile).toBe(true);
+    const wall = Math.floor((x + 30) / TILE);
+    for (let ty = 0; ty < state.world.height; ty++) setSolid(state, wall, ty);
+    for (let i = 0; i < Math.round((ENEMIES.shark.giveUp - 0.3) / DT); i++) step(state, IDLE, DT);
+    expect(shark.hostile).toBe(true);
+    for (let i = 0; i < 30; i++) step(state, IDLE, DT);
+    expect(shark.hostile).toBe(false);
   });
 
   it('shark does not see through terrain', () => {
@@ -85,6 +161,6 @@ describe('minor threats', () => {
     expect(angler.pos.x).toBeLessThan(x + 30);
     expect(state.mood).toBe('danger');
     for (let i = 0; i < 30; i++) step(state, IDLE, DT);
-    expect(state.player.hp).toBe(PLAYER.hp - 22);
+    expect(state.player.hp).toBe(PLAYER.hp - ENEMIES.anglerfish.damage);
   });
 });
