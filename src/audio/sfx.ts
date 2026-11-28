@@ -1,4 +1,13 @@
 import type { Resource, SimEvent } from '../sim/types';
+import {
+  lunge,
+  lungeWindup,
+  ropeHack,
+  ropeSnap,
+  spearHit,
+  spearThrow,
+  spearWindup,
+} from './attacks';
 import { friendEnding, pearlEnding } from './endings';
 import { noise, tone } from './synth';
 
@@ -237,38 +246,13 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     });
     return 1.7;
   },
-  lungeWindup: () => 0,
-  lunge: (ctx, dest, t, e) => EFFECTS.teppoArrives(ctx, dest, t, { ...e, type: 'teppoArrives' }),
-  spearWindup: () => 0,
-  spearThrow: (ctx, dest, t, e) =>
-    EFFECTS.attack(ctx, dest, t, { ...e, type: 'attack', weapon: 'harpoon' }),
-  ropeHack: (ctx, dest, t, e) => EFFECTS.hit(ctx, dest, t, { ...e, type: 'hit' }),
-  ropeSnap: (ctx, dest, t, e) => EFFECTS.tetherBreak(ctx, dest, t, { ...e, type: 'tetherBreak' }),
-  spearHit(ctx, dest, t) {
-    tone(ctx, dest, {
-      type: 'sawtooth',
-      freq: 70,
-      freqEnd: 190,
-      start: t,
-      dur: 0.6,
-      attack: 0.1,
-      release: 0.15,
-      gain: 0.14,
-      lowpass: 500,
-    });
-    noise(ctx, dest, {
-      filter: 'bandpass',
-      freq: 300,
-      freqEnd: 1300,
-      q: 2,
-      start: t,
-      dur: 0.6,
-      attack: 0.1,
-      release: 0.15,
-      gain: 0.18,
-    });
-    return 0.7;
-  },
+  lungeWindup,
+  lunge,
+  spearWindup,
+  spearThrow,
+  ropeHack,
+  ropeSnap,
+  spearHit,
   tetherBreak(ctx, dest, t) {
     noise(ctx, dest, {
       filter: 'highpass',
