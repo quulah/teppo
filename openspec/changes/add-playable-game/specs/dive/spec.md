@@ -128,6 +128,21 @@ Teppo's lair SHALL hold two objectives a little apart: the Pearl of Infinite Val
 - **WHEN** the diver releases interact or leaves the cage's reach before the progress completes
 - **THEN** the progress resets and the cage stays shut
 
+### Requirement: Hidden test code
+Typing the code +TEPPOISBEST (case-insensitive) during a dive SHALL give the diver every upgrade, ample materials, salves and ward uses, refill health and oxygen to the upgraded maximum, and move the diver to open water just above the deep gate. Once the leading + is typed, the following keys SHALL be treated as code input and not trigger other actions, and a wrong key SHALL cancel the entry silently. The code SHALL NOT appear in any in-game text, help or README. A run that used the code SHALL NOT be entered on the scoreboard and the score screen SHALL mark it as a test run.
+
+#### Scenario: Typing the code
+- **WHEN** the player types the code during a dive
+- **THEN** the diver holds every upgrade and sits just above the gate with the dive lamp, and no menu or pause was triggered by the letters
+
+#### Scenario: Wrong key
+- **WHEN** the player types + followed by a key that does not continue the code
+- **THEN** the entry is cancelled and nothing else happens
+
+#### Scenario: Not on the board
+- **WHEN** a run that used the code ends
+- **THEN** the score screen marks it as a test run and the scoreboard is unchanged
+
 ### Requirement: Run end
 A run SHALL end in death when health reaches zero, in defeat when Teppo drags the diver into the Deeps, or in a win when the diver claims a lair objective (pearl ending or friend ending). Every ending SHALL lead to the score screen, from which a new run starts with one key press.
 
