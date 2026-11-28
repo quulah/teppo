@@ -37,7 +37,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 - [x] 4.1 Add Playwright, `playwright.config.ts` (builds and serves `dist/`), `e2e/smoke.spec.ts` per design.md; screenshots to `e2e/screenshots/` (git-ignored)
 - [x] 4.2 `mise run e2e-setup` and `mise run e2e` pass in the sandbox
-- [ ] 4.3 Play-test pass: adjust `config.ts` so a competent run lasts about five minutes (covered by stage 5)
+- [x] 4.3 Play-test pass: adjust `config.ts` so a competent run lasts about five minutes (covered by stage 5; accepted by the maintainer after play-testing)
 - [x] 4.4 README with how to run and play
 
 ## 5. Playtest revisions (5a sim and 5b render run in parallel; 4.3 is covered here)
@@ -81,7 +81,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [x] 9a.1 Ink as expanding clouds (state list of clouds; hit once per cloud; jet leaves a cloud); shark territory and return home; shark timings eased per design.md; tests
 - [x] 9b.1 Rotated sprite variants (nearest-neighbour, pixel-crisp): diver in a horizontal swimming pose that pitches with direction (head-first dives) with kick animation; squid mantle-first with pulse and trailing tentacles, vertical idle; harpoons along flight; sharks tilt
 - [x] 9c.1 Ink cloud visuals (billowing black puffs, purple edge) and a gush sound
-- [ ] 9.4 Merge, lint, test, build, e2e, review screenshots
+- [x] 9.4 Merge, lint, test, build, e2e, review screenshots
 
 ## 10. Hidden test code (after 9a, 9b and 9c have merged)
 
@@ -104,7 +104,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 - [x] 13a.3 Harpoon ammunition: bolts count, gun comes with 6, bolts recipe, empty gun uses the knife; cheat loadout fills bolts; tests
 - [x] 13b.1 Spear, rope, aim line and lunge telegraph visuals; Teppo's movement visuals; ammo in the HUD and crafting menu; help text mentions bolts
 - [x] 13c.1 Sounds: spear throw, rope attach, rope snap, lunge telegraph
-- [ ] 13.4 Merge, lint, test, build, e2e, screenshots; release preparation (README, version, tag)
+- [x] 13.4 Merge, lint, test, build, e2e, screenshots; release preparation (README, version, tag)
 
 ## 14. Small deed rewards
 
