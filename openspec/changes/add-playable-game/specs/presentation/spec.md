@@ -18,6 +18,13 @@ Ambient light SHALL fall with depth from bright in the Shallows to near black in
 - **WHEN** the dive lamp is crafted
 - **THEN** the diver's light radius is visibly larger
 
+### Requirement: Legible diver
+The diver SHALL read as a diver in silhouette against the lit water: head with mask, body, back tank, arms and fins, with a kicking animation while moving, and SHALL stay clearly visible inside their own light.
+
+#### Scenario: Diver in the light
+- **WHEN** the diver stands in the middle of the light glow
+- **THEN** the diver's outline and mask remain distinct from the glow
+
 ### Requirement: Living water
 Kelp and other plants SHALL sway continuously, with fronds bending along their length. Bubbles SHALL rise from the diver and from air pockets, and drifting particles SHALL give a sense of depth and current.
 

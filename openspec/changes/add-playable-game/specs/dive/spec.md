@@ -8,7 +8,7 @@ The diver SHALL swim in eight directions with WASD or the arrow keys, attack wit
 - **THEN** the diver stops at the terrain edge and can still slide along it
 
 ### Requirement: Continuous descent through three zones
-The world SHALL be a single vertical dive site, wider than one screen and many screens deep, divided top to bottom into the Shallows, the Kelp Forest and the Abyss, ending in Teppo's lair. A traversable path from the surface to the lair SHALL always exist. The layout SHALL be generated from a seed, and the same seed SHALL produce the same world.
+The world SHALL be a single vertical dive site, wider than one screen and about fifty screens deep, divided top to bottom into the Shallows, the Kelp Forest and the Abyss, ending in Teppo's lair. A direct dive without gathering SHALL take about two minutes, so a run that gathers and crafts fills most of the five minutes. A traversable path from the surface to the lair SHALL always exist. The layout SHALL be generated from a seed, and the same seed SHALL produce the same world.
 
 #### Scenario: Same seed, same world
 - **WHEN** two runs are started with the same seed
@@ -17,6 +17,21 @@ The world SHALL be a single vertical dive site, wider than one screen and many s
 #### Scenario: Path to the bottom
 - **WHEN** a world is generated from any seed
 - **THEN** the lair is reachable from the start position without breaking terrain
+
+### Requirement: The deep gate
+Near the bottom of the Abyss, the water SHALL be too dark to go further without the dive lamp. A diver without the dive lamp SHALL be unable to swim below the gate depth, the screen SHALL say why, and the lair SHALL only be reachable by swimming past the gate. Teppo's timed arrival SHALL NOT depend on the gate.
+
+#### Scenario: No lamp
+- **WHEN** a diver without the dive lamp swims down to the gate depth
+- **THEN** the diver cannot go deeper and a hint says a dive lamp is needed
+
+#### Scenario: With lamp
+- **WHEN** a diver with the dive lamp swims down to the gate depth
+- **THEN** the diver passes and can reach the lair
+
+#### Scenario: Teppo comes to a diver stuck at the gate
+- **WHEN** the run timer reaches the arrival time while the diver is above the gate
+- **THEN** Teppo rises to the diver as usual
 
 ### Requirement: Oxygen
 Oxygen SHALL drain continuously while diving. Air pockets placed through all zones SHALL refill it while the diver is inside one. At zero oxygen the diver SHALL lose health continuously until oxygen is regained.
@@ -41,11 +56,19 @@ The game SHALL include jellyfish (drift, hurt on contact), turtles (passive unti
 
 #### Scenario: Disturb a turtle
 - **WHEN** the diver swims within the turtle's disturb radius
-- **THEN** the turtle turns hostile and bites when in reach
+- **THEN** the turtle snaps at the diver, bites for light damage when in reach, but is slower than the diver
+
+#### Scenario: Turtle gives up
+- **WHEN** a hostile turtle has chased for a couple of seconds or the diver is outside its short leash
+- **THEN** it stops, returns to its patch, and ignores the diver for a few seconds
 
 #### Scenario: Shark attack
 - **WHEN** a shark has line of sight to the diver within its sight range
 - **THEN** it chases the diver and the game mood becomes danger
+
+#### Scenario: Escaping a shark
+- **WHEN** the diver swims away from a chasing shark
+- **THEN** the shark is slower than the diver and gives up after losing sight for a few seconds
 
 ### Requirement: Attack
 The diver SHALL start with a short-range knife. Attacks SHALL have a cooldown and face the diver's last horizontal direction.

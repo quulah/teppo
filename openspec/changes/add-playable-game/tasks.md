@@ -37,5 +37,15 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 - [x] 4.1 Add Playwright, `playwright.config.ts` (builds and serves `dist/`), `e2e/smoke.spec.ts` per design.md; screenshots to `e2e/screenshots/` (git-ignored)
 - [x] 4.2 `mise run e2e-setup` and `mise run e2e` pass in the sandbox
-- [ ] 4.3 Play-test pass: adjust `config.ts` so a competent run lasts about five minutes
+- [ ] 4.3 Play-test pass: adjust `config.ts` so a competent run lasts about five minutes (covered by stage 5)
 - [x] 4.4 README with how to run and play
+
+## 5. Playtest revisions (5a sim and 5b render run in parallel; 4.3 is covered here)
+
+- [ ] 5a.1 World: 580 tiles deep, zone bounds and spawn counts scaled per design.md, air pocket spacing 800; reachability and bot tests still pass
+- [ ] 5a.2 Deep gate at `WORLD.gateDepth`: player cannot move below it without the lamp; Teppo's timed rise unaffected; tests
+- [ ] 5a.3 Shark and turtle behaviour (speed, damage, give-up, leash, calm-down), anglerfish damage, knife damage, recipe costs, starting salve per design.md; tests
+- [ ] 5b.1 Diver sprite redesign with kick animation, drawn so the glow does not wash it out
+- [ ] 5b.2 Gate presentation: black water beyond the gate depth, hint text when blocked
+- [ ] 5b.3 Title backdrop without stray world nodes behind the logo; HUD hidden or dimmed behind the crafting panel; terrain cache sized from the world dimensions
+- [ ] 5.4 Merge, re-run lint, test, build, e2e; review screenshots

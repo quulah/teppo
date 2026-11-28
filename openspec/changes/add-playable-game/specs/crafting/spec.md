@@ -11,20 +11,27 @@ Pressing E during a dive SHALL open a crafting menu that pauses the simulation. 
 - **WHEN** the player tries to craft a recipe without the required resources
 - **THEN** nothing is consumed and the recipe stays unowned
 
+### Requirement: Starting kit
+A new run SHALL start with one kelp salve.
+
+#### Scenario: Fresh run
+- **WHEN** a run starts
+- **THEN** the diver holds one salve and no upgrades
+
 ### Requirement: Recipes
 The game SHALL offer these recipes. Upgrades are one-time; the salve is repeatable.
 
 | Item | Cost | Effect |
 |------|------|--------|
-| Harpoon gun | 3 stone, 2 kelp | Attack becomes a ranged projectile |
-| Shell armour | 5 shell, 2 kelp | Damage taken reduced |
+| Harpoon gun | 2 stone, 1 kelp | Attack becomes a ranged projectile |
+| Shell armour | 4 shell, 1 kelp | Damage taken reduced |
 | Air tank | 3 scrap, 2 shell | Oxygen capacity increased and refilled |
-| Dive lamp | 2 scrap, 1 pearl | Larger light radius |
+| Dive lamp | 2 scrap, 1 pearl | Larger light radius; required to pass the deep gate |
 | Tide ward | 3 pearl, 2 stone | Breaks Teppo's drag once per charge, three charges |
 | Kelp salve | 2 kelp | Consumable; restores health when used with Q |
 
 #### Scenario: Craft the harpoon gun
-- **WHEN** the player crafts the harpoon gun with at least 3 stone and 2 kelp
+- **WHEN** the player crafts the harpoon gun with at least 2 stone and 1 kelp
 - **THEN** the resources are consumed and the next attack fires a harpoon projectile
 
 #### Scenario: One-time upgrade

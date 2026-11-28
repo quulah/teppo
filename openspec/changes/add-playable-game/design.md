@@ -75,21 +75,22 @@ State is mutated in place: one small game, one owner, and immutable copies of a 
 Fixed 60 Hz simulation step with an accumulator, capped at 5 steps per frame; rendering once per animation frame. Crafting and pause stop stepping rather than passing a flag into the simulation, which is what makes "time stops" true by construction.
 
 ### World
-Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 150 tiles deep (2400 px). Zone bounds by depth: Shallows 0-700, Kelp Forest 700-1500, Abyss 1500-2200, lair 2200-2400. Generation: solid side walls whose thickness wanders by seeded noise, plus ledges and outcrops, then a guaranteed open channel at least 4 tiles wide carved along a wandering centre line; the lair is an open cavern. A flood-fill test asserts reachability for many seeds. Nodes, air pockets (one roughly every 250 px of depth), plants and spawns are placed on free tiles adjacent to terrain by zone tables in `config.ts`.
+Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 580 tiles deep (9280 px). Zone bounds by depth: Shallows 0-2000, Kelp Forest 2000-4600, Abyss 4600-8800, lair 8800-9280. The deep gate sits at depth 8400 (`WORLD.gateDepth`): without the dive lamp the diver cannot move below it; the renderer draws the water beyond as black and shows a hint. Per-zone spawn counts in `ZONE_TABLES` scale with the zone's length relative to the original table (700, 800, 700, 200 px). Generation: solid side walls whose thickness wanders by seeded noise, plus ledges and outcrops, then a guaranteed open channel at least 4 tiles wide carved along a wandering centre line; the lair is an open cavern. A flood-fill test asserts reachability for many seeds. Nodes, air pockets (one roughly every 800 px of depth), plants and spawns are placed on free tiles adjacent to terrain by zone tables in `config.ts`.
 
 ### Starting balance (all in `config.ts`, to be tuned by play)
 
 | Thing | Value |
 |-------|-------|
-| Diver | hp 100, speed 70 px/s, oxygen 100, drain 1.6/s, suffocation 8 hp/s, invulnerable 0.8 s after a hit |
-| Knife | 12 damage, reach 18 px, cooldown 0.35 s |
+| Diver | starts with 1 salve, hp 100, speed 70 px/s, oxygen 100, drain 1.6/s, suffocation 8 hp/s, invulnerable 0.8 s after a hit |
+| Knife | 14 damage, reach 18 px, cooldown 0.35 s |
 | Harpoon | 18 damage, 220 px/s, cooldown 0.55 s |
-| Armour / tank / lamp | damage x0.6 / oxygen +60 / light radius 48 -> 80 px |
+| Armour / tank / lamp | damage x0.6 / oxygen +60 / light radius 48 -> 80 px, lamp also opens the deep gate |
+| Recipe costs | harpoon 2 stone 1 kelp; armour 4 shell 1 kelp; tank 3 scrap 2 shell; lamp 2 scrap 1 pearl; ward 3 pearl 2 stone; salve 2 kelp |
 | Salve | heals 35 |
 | Jellyfish | hp 10, 8 damage, 100 points |
-| Turtle | hp 40, 12 damage, disturb radius 28 px, 150 points |
-| Shark | hp 45, 18 damage, sight 110 px, speed 85 px/s, 300 points |
-| Anglerfish | hp 30, 22 damage, lunge 150 px/s, 350 points |
+| Turtle | hp 40, 6 damage, disturb radius 28 px, chase speed 30 px/s, gives up after 2 s or 48 px from home, 4 s calm-down, 150 points |
+| Shark | hp 36, 12 damage, sight 90 px, speed 60 px/s, gives up after 3 s without sight or beyond 160 px, 300 points |
+| Anglerfish | hp 30, 16 damage, lunge 150 px/s, 350 points |
 | Treasure values | shell 20, stone 10, kelp 10, scrap 40, pearl 150 |
 | Teppo | hp 320; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
 | Timing | Teppo warning at 3:45, arrival at 4:00, danger mood lingers 4 s |
