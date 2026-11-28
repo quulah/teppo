@@ -97,7 +97,10 @@ export interface ResourceNode {
 export interface Enemy {
   kind: EnemyKind;
   pos: Vec;
+  /** Patrol centre. */
   home: Vec;
+  /** Where it spawned; never mutated. */
+  spawn: Vec;
   facing: Facing;
   hp: number;
   /** Turtle disturbed, shark chasing, anglerfish lunging, squid engaging. */
@@ -107,7 +110,7 @@ export interface Enemy {
   /**
    * Anglerfish: lunge time left while hostile, rest time left otherwise.
    * Turtle: chase time left while hostile, calm-down left otherwise.
-   * Shark: seconds left without line of sight while hostile.
+   * Shark: seconds left without line of sight while hostile; seconds stalled while returning home.
    * Squid: seconds until the next ink spit.
    */
   timer: number;
@@ -127,6 +130,19 @@ export interface Projectile {
   vel: Vec;
   damage: number;
   life: number;
+}
+
+export interface InkCloud {
+  pos: Vec;
+  vel: Vec;
+  /** Current radius, grown from `radiusStart` to `radiusEnd` over `INK.growTime`. */
+  radius: number;
+  radiusStart: number;
+  radiusEnd: number;
+  age: number;
+  life: number;
+  /** Whether it has already inked the diver. */
+  hit: boolean;
 }
 
 export type TeppoState = 'waiting' | 'rising' | 'fighting' | 'stunned' | 'gone';
@@ -172,6 +188,7 @@ export interface GameState {
   nodes: ResourceNode[];
   enemies: Enemy[];
   projectiles: Projectile[];
+  inkClouds: InkCloud[];
   teppo: Teppo;
   /** Claimable only once Teppo is gone. */
   lair: { pearl: { pos: Vec; taken: boolean }; cage: { pos: Vec; progress: number } };

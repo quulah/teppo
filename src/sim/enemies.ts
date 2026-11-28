@@ -7,6 +7,7 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
     kind,
     pos: { ...pos },
     home: { ...pos },
+    spawn: { ...pos },
     facing: 1,
     hp: ENEMIES[kind].hp,
     hostile: false,
@@ -21,6 +22,39 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
 /** Called when the enemy's contact hurt the diver. */
 export function onBite(enemy: Enemy): void {
   if (enemy.kind === 'shark') enemy.flee = ENEMIES.shark.backOff;
+}
+
+/** Leaves a stationary cloud, but only when no jet is already under way. */
+function startJet(state: GameState, enemy: Enemy): void {
+  if (enemy.flee > 0) return;
+  enemy.flee = ENEMIES.squid.jetTime;
+  const c = INK.jetCloud;
+  state.inkClouds.push({
+    pos: { ...enemy.pos },
+    vel: { x: 0, y: 0 },
+    radius: c.radiusStart,
+    radiusStart: c.radiusStart,
+    radiusEnd: c.radiusEnd,
+    age: 0,
+    life: c.life,
+    hit: false,
+  });
+}
+
+/** Pulls the shark back onto its territory circle after a move. */
+function clampToTerritory(state: GameState, enemy: Enemy): void {
+  const dx = enemy.pos.x - enemy.spawn.x;
+  const dy = enemy.pos.y - enemy.spawn.y;
+  const dist = Math.hypot(dx, dy);
+  const excess = dist - ENEMIES.shark.territory;
+  if (excess > 0)
+    moveBody(
+      state.world,
+      enemy.pos,
+      ENEMIES.shark.radius,
+      (-dx / dist) * excess,
+      (-dy / dist) * excess,
+    );
 }
 
 function patrol(state: GameState, enemy: Enemy, speed: number, range: number, dt: number): void {
@@ -101,10 +135,15 @@ export function updateEnemies(state: GameState, dt: number): void {
       }
       case 'shark': {
         const c = ENEMIES.shark;
-        // timer: seconds left without line of sight while hostile.
+        // timer: seconds left without line of sight while hostile, seconds stalled while returning.
         enemy.chase -= dt;
         if (!enemy.hostile) {
-          if (enemy.chase <= 0 && dist < c.sight && lineOfSight(world, enemy.pos, player.pos)) {
+          if (
+            enemy.chase <= 0 &&
+            dist < c.sight &&
+            Math.hypot(player.pos.x - enemy.spawn.x, player.pos.y - enemy.spawn.y) < c.territory &&
+            lineOfSight(world, enemy.pos, player.pos)
+          ) {
             enemy.hostile = true;
             enemy.timer = c.giveUp;
             enemy.chase = c.maxChase;
@@ -112,10 +151,11 @@ export function updateEnemies(state: GameState, dt: number): void {
         } else {
           if (lineOfSight(world, enemy.pos, player.pos)) enemy.timer = c.giveUp;
           else enemy.timer -= dt;
-          if (enemy.timer <= 0 || enemy.chase <= 0 || dist > c.leash) {
-            // Patrol restarts where the chase ended, or the shark would grind against walls going back.
+          const outside =
+            Math.hypot(enemy.pos.x - enemy.spawn.x, enemy.pos.y - enemy.spawn.y) > c.territory;
+          if (enemy.timer <= 0 || enemy.chase <= 0 || dist > c.leash || outside) {
             enemy.hostile = false;
-            enemy.home = { ...enemy.pos };
+            enemy.timer = 0;
             enemy.chase = c.calmDown;
             enemy.flee = 0;
           }
@@ -123,14 +163,28 @@ export function updateEnemies(state: GameState, dt: number): void {
         if (enemy.hostile && enemy.flee > 0) {
           enemy.flee -= dt;
           swimAway(state, enemy, player.pos, c.speed, dt);
+          clampToTerritory(state, enemy);
         } else if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
-        else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
+        else if (
+          Math.abs(enemy.pos.y - enemy.home.y) > 1 ||
+          Math.abs(enemy.pos.x - enemy.home.x) > c.patrolRange + 1
+        ) {
+          const before = Math.hypot(enemy.home.x - enemy.pos.x, enemy.home.y - enemy.pos.y);
+          swimToward(state, enemy, enemy.home, c.patrolSpeed, dt);
+          const after = Math.hypot(enemy.home.x - enemy.pos.x, enemy.home.y - enemy.pos.y);
+          enemy.timer = (before - after) / dt < c.stallSpeed ? enemy.timer + dt : 0;
+          // Blocked on the way back: patrol from here instead of grinding against terrain.
+          if (enemy.timer >= c.stallTime) {
+            enemy.home = { ...enemy.pos };
+            enemy.timer = 0;
+          }
+        } else patrol(state, enemy, c.patrolSpeed, c.patrolRange, dt);
         break;
       }
       case 'squid': {
         const c = ENEMIES.squid;
         enemy.timer -= dt;
-        if (enemy.flee <= 0 && dist < c.jetTrigger) enemy.flee = c.jetTime;
+        if (dist < c.jetTrigger) startJet(state, enemy);
         if (enemy.flee > 0) {
           enemy.flee -= dt;
           enemy.hostile = false;
@@ -157,12 +211,15 @@ export function updateEnemies(state: GameState, dt: number): void {
         enemy.facing = dx >= 0 ? 1 : -1;
         if (enemy.timer <= 0) {
           enemy.timer = c.spitInterval;
-          state.projectiles.push({
-            from: 'enemy',
+          state.inkClouds.push({
             pos: { ...enemy.pos },
             vel: { x: (dx / dist) * INK.speed, y: (dy / dist) * INK.speed },
-            damage: INK.damage,
+            radius: INK.radiusStart,
+            radiusStart: INK.radiusStart,
+            radiusEnd: INK.radiusEnd,
+            age: 0,
             life: INK.life,
+            hit: false,
           });
           state.events.push({ type: 'inkSpit', pos: { ...enemy.pos } });
         }
@@ -203,7 +260,7 @@ export function damageEnemy(state: GameState, enemy: Enemy, amount: number, dirX
     enemy.hostile = true;
     enemy.timer = ENEMIES.turtle.giveUp;
   }
-  if (enemy.kind === 'squid') enemy.flee = ENEMIES.squid.jetTime;
+  if (enemy.kind === 'squid' && enemy.hp > 0) startJet(state, enemy);
   moveBody(state.world, enemy.pos, c.radius, Math.sign(dirX) * HIT.knockback, 0);
   state.events.push({ type: 'hit', pos: { ...enemy.pos } });
   if (enemy.hp <= 0) {

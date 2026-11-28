@@ -44,6 +44,7 @@ export function createGame(seed: number): GameState {
     nodes: world.nodeSpawns.map((n) => ({ kind: n.kind, pos: { ...n.pos } })),
     enemies: world.enemySpawns.map((e) => spawnEnemy(e.kind, e.pos)),
     projectiles: [],
+    inkClouds: [],
     teppo: createTeppo(world),
     lair: {
       pearl: { pos: { ...world.lair.pearl }, taken: false },
@@ -170,13 +171,6 @@ function updateProjectiles(state: GameState, dt: number): void {
     }
 
     if (isSolid(state.world, shot.pos.x, shot.pos.y)) return false;
-    if (shot.from === 'enemy') {
-      if (!near(shot.pos, p.pos, PLAYER.radius + INK.radius)) return true;
-      p.inked = INK.duration;
-      state.events.push({ type: 'inked', pos: { ...p.pos } });
-      hurtPlayer(state, shot.damage);
-      return false;
-    }
     const enemy = state.enemies.find((e) =>
       near(e.pos, shot.pos, ENEMIES[e.kind].radius + HARPOON.radius),
     );
@@ -190,6 +184,38 @@ function updateProjectiles(state: GameState, dt: number): void {
     ) {
       damageTeppo(state, shot.damage);
       return false;
+    }
+    return true;
+  });
+}
+
+function updateInkClouds(state: GameState, dt: number): void {
+  const p = state.player;
+  state.inkClouds = state.inkClouds.filter((cloud) => {
+    cloud.age += dt;
+    if (cloud.age >= cloud.life) return false;
+    cloud.radius =
+      cloud.radiusStart +
+      (cloud.radiusEnd - cloud.radiusStart) * Math.min(1, cloud.age / INK.growTime);
+
+    const speed = Math.hypot(cloud.vel.x, cloud.vel.y);
+    if (speed > 0) {
+      const slowed = Math.max(0, speed - INK.drag * dt) / speed;
+      cloud.vel.x *= slowed;
+      cloud.vel.y *= slowed;
+      const before = { ...cloud.pos };
+      const dx = cloud.vel.x * dt;
+      const dy = cloud.vel.y * dt;
+      moveBody(state.world, cloud.pos, 0, dx, dy);
+      if (cloud.pos.x !== before.x + dx || cloud.pos.y !== before.y + dy)
+        cloud.vel = { x: 0, y: 0 };
+    }
+
+    if (!cloud.hit && near(cloud.pos, p.pos, cloud.radius + PLAYER.radius)) {
+      cloud.hit = true;
+      p.inked = INK.duration;
+      state.events.push({ type: 'inked', pos: { ...p.pos } });
+      hurtPlayer(state, INK.damage);
     }
     return true;
   });
@@ -246,6 +272,7 @@ const STAGES: ((state: GameState, dt: number, input: Input) => void)[] = [
   act,
   updateProjectiles,
   updateEnemies,
+  updateInkClouds,
   bite,
   updateTeppo,
   claim,
