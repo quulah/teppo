@@ -1,8 +1,10 @@
 import { createAudio } from './audio/audio';
+import { TEST_CODE, createCodeMatcher } from './cheat';
 import { createInput, type KeyPress } from './input';
 import { createRenderer } from './render/renderer';
 import { NAME_MAX, addScore, loadName, loadScores, qualifies, saveName } from './scores';
 import type { Screen } from './screen';
+import { applyCheat } from './sim/cheat';
 import { RECIPES, craft } from './sim/crafting';
 import { scoreBreakdown } from './sim/score';
 import { createGame, step } from './sim/step';
@@ -15,6 +17,7 @@ const NAME_ENTRY_DELAY_MS = 400;
 const renderer = createRenderer(document.getElementById('game') as HTMLCanvasElement);
 const audio = createAudio();
 const input = createInput(window);
+const matcher = createCodeMatcher(TEST_CODE);
 
 const seedParam = new URLSearchParams(location.search).get('seed');
 const fixedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) >>> 0 : null;
@@ -32,6 +35,7 @@ function startRun(): void {
   screen = { kind: 'playing' };
   accumulator = 0;
   salveQueued = false;
+  matcher.reset();
   input.clearAttack();
 }
 
@@ -43,9 +47,10 @@ function endRun(now: number): void {
     kind: 'score',
     breakdown,
     board,
-    entering: qualifies(board, breakdown.total),
+    entering: !state.cheated && qualifies(board, breakdown.total),
     name: loadName(),
     rank: null,
+    cheated: state.cheated,
   };
 }
 
@@ -66,6 +71,13 @@ function submitName(score: Extract<Screen, { kind: 'score' }>): void {
 
 function onKey({ code, key }: KeyPress, now: number): void {
   audio.resume();
+  if (screen.kind === 'playing') {
+    const result = matcher.feed(key);
+    if (result !== 'ignored') {
+      if (result === 'done') applyCheat(state);
+      return;
+    }
+  } else matcher.reset();
   const typing = screen.kind === 'score' && screen.entering;
   if (code === 'KeyM' && !typing) {
     audio.toggleMute();

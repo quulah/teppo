@@ -182,7 +182,11 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
 
       board(ctx, screen.board, 176, 32, screen.rank);
 
-      if (screen.entering) {
+      if (screen.cheated) {
+        panel(ctx, 8, 124, 304, 26);
+        font.draw(ctx, 'TEST RUN - NOT RECORDED', 16, 134, UI.warn);
+        prompt(ctx, view, 'PRESS ENTER TO DIVE AGAIN', HEIGHT - 22);
+      } else if (screen.entering) {
         panel(ctx, 8, 124, 304, 46);
         font.draw(ctx, 'NEW HIGH SCORE!', 16, 130, UI.highlight, 2);
         font.draw(ctx, 'NAME', 16, 146, UI.dim);

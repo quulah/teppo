@@ -18,4 +18,6 @@ export type Screen =
       name: string;
       /** Index in `board` of the run just finished, once saved. */
       rank: number | null;
+      /** A test run: not recorded on the board. */
+      cheated?: boolean;
     };
