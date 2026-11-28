@@ -2,6 +2,7 @@ import { PLAYER, TEPPO, TILE, TIMING } from './config';
 import { spawnEnemy } from './enemies';
 import { hurtPlayer } from './hurt';
 import type { GameState, Vec, World, Teppo } from './types';
+import { createRng } from './rng';
 import { isSolid, moveBody, zoneBounds } from './world';
 
 /** Where the waiting Teppo is at `time`, and his velocity there. */
@@ -34,7 +35,7 @@ export function createTeppo(world: World): Teppo {
     warned: false,
     boltTimer: 0,
     lungeTimer: 0,
-    tetherTimer: 0,
+    spearTimer: 0,
     stunTimer: 0,
   };
 }
@@ -48,7 +49,7 @@ function arrive(state: GameState): void {
   t.state = 'fighting';
   t.boltTimer = TEPPO.bolt.interval[0];
   t.lungeTimer = TEPPO.lunge.interval[0];
-  t.tetherTimer = TEPPO.tether.interval[0];
+  t.spearTimer = TEPPO.spear.interval[0];
   state.events.push({ type: 'teppoArrives', pos: { ...t.pos } });
 }
 
@@ -66,12 +67,12 @@ function swim(t: Teppo, vel: Vec, dt: number): void {
   t.pos.y += vel.y * dt;
 }
 
-function approach(state: GameState, speed: number, dt: number): void {
-  const t = state.teppo;
-  const dist = Math.hypot(state.player.pos.x - t.pos.x, state.player.pos.y - t.pos.y);
-  const aim = unitToDiver(state);
+function swimToward(t: Teppo, target: Vec, speed: number, dt: number): void {
+  const dx = target.x - t.pos.x;
+  const dy = target.y - t.pos.y;
+  const dist = Math.hypot(dx, dy) || 1;
   const move = Math.min(speed, dist / dt);
-  swim(t, { x: aim.x * move, y: aim.y * move }, dt);
+  swim(t, { x: (dx / dist) * move, y: (dy / dist) * move }, dt);
 }
 
 /** Circles the diver, the radius swinging in and out over time. */
@@ -127,7 +128,34 @@ function startLunge(state: GameState): void {
   state.events.push({ type: 'lungeWindup', pos: { ...t.pos } });
 }
 
-/** Advances the running action; Teppo holds still during a windup. */
+function startSpear(state: GameState): void {
+  const t = state.teppo;
+  t.spearTimer = TEPPO.spear.interval[t.phase - 1];
+  t.action = { kind: 'spear', phase: 'windup', timer: TEPPO.spear.windup, aim: unitToDiver(state) };
+  state.events.push({ type: 'spearWindup', pos: { ...t.pos } });
+}
+
+function throwSpear(state: GameState, aim: Vec): void {
+  const c = TEPPO.spear;
+  state.projectiles.push({
+    from: 'teppo',
+    kind: 'spear',
+    pos: { ...state.teppo.pos },
+    vel: { x: aim.x * c.speed, y: aim.y * c.speed },
+    damage: c.damage,
+    life: c.life,
+  });
+  state.events.push({ type: 'spearThrow', pos: { ...state.teppo.pos } });
+}
+
+function lungeContact(state: GameState): void {
+  const t = state.teppo;
+  const p = state.player;
+  if (Math.hypot(p.pos.x - t.pos.x, p.pos.y - t.pos.y) <= TEPPO.radius + PLAYER.radius)
+    hurtPlayer(state, TEPPO.lunge.damage);
+}
+
+/** Advances the running action; Teppo holds still except while dashing. */
 function updateAction(state: GameState, dt: number): void {
   const t = state.teppo;
   const action = t.action!;
@@ -137,16 +165,124 @@ function updateAction(state: GameState, dt: number): void {
     action.aim = unitToDiver(state);
     if (action.timer > 0) return;
     action.phase = 'active';
-    action.timer = TEPPO.lunge.time;
-    state.events.push({ type: 'lunge', pos: { ...t.pos } });
+    if (action.kind === 'lunge') {
+      action.timer = TEPPO.lunge.time;
+      state.events.push({ type: 'lunge', pos: { ...t.pos } });
+    } else {
+      action.timer = TEPPO.spear.recover;
+      throwSpear(state, action.aim);
+    }
     return;
   }
-  const c = TEPPO.lunge;
-  swim(t, { x: action.aim.x * c.speed, y: action.aim.y * c.speed }, dt);
-  const p = state.player;
-  if (Math.hypot(p.pos.x - t.pos.x, p.pos.y - t.pos.y) <= TEPPO.radius + PLAYER.radius)
-    hurtPlayer(state, c.damage);
+  if (action.kind === 'lunge') {
+    const speed = TEPPO.lunge.speed;
+    swim(t, { x: action.aim.x * speed, y: action.aim.y * speed }, dt);
+    lungeContact(state);
+  } else t.vel = { x: 0, y: 0 };
   if (action.timer <= 0) t.action = null;
+}
+
+/** A point `waypointDistance` from Teppo, in the direction whose path from the diver is the most open. */
+function chooseWaypoint(state: GameState): Vec {
+  const { teppo: t, player: p, world } = state;
+  const directions = 8;
+  const samples = 5;
+  const start = createRng(state.seed ^ Math.floor(state.time * 1000))() * directions;
+  let best = t.pos;
+  let bestOpen = -1;
+  for (let i = 0; i < directions; i++) {
+    const angle = ((Math.floor(start) + i) / directions) * 2 * Math.PI;
+    const point = {
+      x: t.pos.x + Math.cos(angle) * TEPPO.rope.waypointDistance,
+      y: t.pos.y + Math.sin(angle) * TEPPO.rope.waypointDistance,
+    };
+    let open = 0;
+    for (let s = 1; s <= samples; s++)
+      if (
+        !isSolid(
+          world,
+          p.pos.x + ((point.x - p.pos.x) * s) / samples,
+          p.pos.y + ((point.y - p.pos.y) * s) / samples,
+        )
+      )
+        open++;
+    if (open > bestOpen) {
+      best = point;
+      bestOpen = open;
+    }
+  }
+  return best;
+}
+
+/** The spear has hit the diver: a ward charge cancels the rope, otherwise it attaches. */
+export function attachRope(state: GameState): void {
+  const t = state.teppo;
+  const p = state.player;
+  t.action = null;
+  if (t.tether) return;
+  if (p.wardCharges > 0) {
+    p.wardCharges--;
+    state.events.push({ type: 'tetherBreak', pos: { ...p.pos } });
+    return;
+  }
+  t.tether = {
+    damage: 0,
+    hacks: 0,
+    phase: 'tow',
+    timer: TEPPO.rope.towTime,
+    waypoint: chooseWaypoint(state),
+  };
+  state.events.push({ type: 'spearHit', pos: { ...p.pos } });
+}
+
+/** One attack swing at the rope; the last cuts it and stuns Teppo. */
+export function hackRope(state: GameState): void {
+  const t = state.teppo;
+  if (!t.tether) return;
+  state.events.push({ type: 'ropeHack', pos: { ...state.player.pos } });
+  if (++t.tether.hacks < TEPPO.rope.hacks) return;
+  t.tether = null;
+  t.state = 'stunned';
+  t.stunTimer = TEPPO.rope.stun;
+  state.events.push({ type: 'ropeSnap', pos: { ...state.player.pos } });
+}
+
+/** Moves the diver up to `amount` toward Teppo, sliding along terrain; returns the distance moved. */
+function pullDiver(state: GameState, amount: number): number {
+  const p = state.player;
+  const t = state.teppo;
+  const dx = t.pos.x - p.pos.x;
+  const dy = t.pos.y - p.pos.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const step = Math.min(amount, dist);
+  const before = { ...p.pos };
+  moveBody(state.world, p.pos, PLAYER.radius, (dx / dist) * step, (dy / dist) * step);
+  return Math.hypot(p.pos.x - before.x, p.pos.y - before.y);
+}
+
+/** Tow toward the waypoint, then reel the diver in. */
+function updateRope(state: GameState, dt: number): void {
+  const t = state.teppo;
+  const p = state.player;
+  const rope = t.tether!;
+  const c = TEPPO.rope;
+  const dist = () => Math.hypot(p.pos.x - t.pos.x, p.pos.y - t.pos.y);
+
+  if (rope.phase === 'tow') {
+    swimToward(t, rope.waypoint, c.towSpeed, dt);
+    pullDiver(state, Math.min(c.towSpeed * dt, Math.max(0, dist() - c.length)));
+    rope.timer -= dt;
+    if (rope.timer <= 0) rope.phase = 'reel';
+    return;
+  }
+  const pull = c.reelSpeed * dt;
+  t.vel = { x: 0, y: 0 };
+  // A diver pinned against terrain is met halfway.
+  if (pullDiver(state, pull) < pull / 2) swimToward(t, p.pos, c.reelSpeed, dt);
+  if (dist() <= TEPPO.tether.reach) {
+    state.outcome = 'dragged';
+    state.events.push({ type: 'defeat', pos: { ...p.pos } });
+  }
 }
 
 export function updateTeppo(state: GameState, dt: number): void {
@@ -168,7 +304,7 @@ export function updateTeppo(state: GameState, dt: number): void {
       break;
     }
     case 'rising':
-      approach(state, TEPPO.riseSpeed, dt);
+      swimToward(t, p.pos, TEPPO.riseSpeed, dt);
       if (dist() <= TEPPO.arriveDistance) arrive(state);
       break;
     case 'stunned':
@@ -177,8 +313,8 @@ export function updateTeppo(state: GameState, dt: number): void {
       if (t.stunTimer <= 0) t.state = 'fighting';
       break;
     case 'fighting': {
-      if (t.action) updateAction(state, dt);
-      else if (t.tether) approach(state, TEPPO.stalk.speed, dt);
+      if (t.tether) updateRope(state, dt);
+      else if (t.action) updateAction(state, dt);
       else stalk(state, dt);
 
       t.boltTimer -= dt;
@@ -186,35 +322,12 @@ export function updateTeppo(state: GameState, dt: number): void {
         t.boltTimer = TEPPO.bolt.interval[t.phase - 1];
         fireBolts(state);
       }
-      if (t.tether) {
-        const d = dist() || 1;
-        const pull = TEPPO.tether.pull * dt;
-        moveBody(
-          state.world,
-          p.pos,
-          PLAYER.radius,
-          ((t.pos.x - p.pos.x) / d) * pull,
-          ((t.pos.y - p.pos.y) / d) * pull,
-        );
-        if (dist() <= TEPPO.tether.reach) {
-          state.outcome = 'dragged';
-          state.events.push({ type: 'defeat', pos: { ...p.pos } });
-        }
-        break;
-      }
+      // The rope suspends the other attacks and their clocks.
+      if (t.tether) break;
       t.lungeTimer -= dt;
+      t.spearTimer -= dt;
       if (t.lungeTimer <= 0 && !t.action) startLunge(state);
-      t.tetherTimer -= dt;
-      if (t.tetherTimer <= 0) {
-        t.tetherTimer = TEPPO.tether.interval[t.phase - 1];
-        if (p.wardCharges > 0) {
-          p.wardCharges--;
-          state.events.push({ type: 'tetherBreak', pos: { ...p.pos } });
-        } else {
-          t.tether = { damage: 0 };
-          state.events.push({ type: 'tether', pos: { ...p.pos } });
-        }
-      }
+      if (t.spearTimer <= 0 && !t.action) startSpear(state);
       break;
     }
     case 'gone':
@@ -240,7 +353,7 @@ export function damageTeppo(state: GameState, amount: number): void {
   }
   if (t.tether) {
     t.tether.damage += amount;
-    if (t.tether.damage >= TEPPO.tether.breakDamage) {
+    if (t.tether.damage >= TEPPO.rope.breakDamage) {
       t.tether = null;
       t.state = 'stunned';
       t.stunTimer = TEPPO.stun;

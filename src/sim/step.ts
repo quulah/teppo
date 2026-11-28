@@ -13,7 +13,14 @@ import {
 } from './config';
 import { damageEnemy, onBite, spawnEnemy, updateEnemies } from './enemies';
 import { die, hurtPlayer } from './hurt';
-import { createTeppo, damageTeppo, encounterBegun, updateTeppo } from './teppo';
+import {
+  attachRope,
+  createTeppo,
+  damageTeppo,
+  encounterBegun,
+  hackRope,
+  updateTeppo,
+} from './teppo';
 import type { GameState, Input, Vec } from './types';
 import { generateWorld, isSolid, moveBody } from './world';
 
@@ -65,7 +72,7 @@ function near(a: Vec, b: Vec, distance: number): boolean {
 
 function movePlayer(state: GameState, dt: number, input: Input): void {
   const p = state.player;
-  const speed = PLAYER.speed * (state.teppo.tether ? TEPPO.tether.swimFactor : 1);
+  const speed = PLAYER.speed * (state.teppo.tether ? TEPPO.rope.swimFactor : 1);
   const length = Math.hypot(input.moveX, input.moveY) || 1;
   p.vel.x = (input.moveX / length) * speed;
   p.vel.y = (input.moveY / length) * speed;
@@ -115,7 +122,7 @@ function act(state: GameState, _dt: number, input: Input): void {
   }
   if (!input.attack || p.attackCooldown > 0) return;
 
-  if (p.upgrades.harpoon) {
+  if (p.upgrades.harpoon && !state.teppo.tether) {
     p.attackCooldown = HARPOON.cooldown;
     state.projectiles.push({
       from: 'player',
@@ -137,6 +144,7 @@ function act(state: GameState, _dt: number, input: Input): void {
     if (inArc(enemy.pos, ENEMIES[enemy.kind].radius))
       damageEnemy(state, enemy, KNIFE.damage, p.facing);
   if (inArc(state.teppo.pos, TEPPO.radius)) damageTeppo(state, KNIFE.damage);
+  hackRope(state);
 }
 
 function updateProjectiles(state: GameState, dt: number): void {
@@ -147,10 +155,14 @@ function updateProjectiles(state: GameState, dt: number): void {
     shot.life -= dt;
     if (shot.life <= 0) return false;
 
-    // Teppo's bolts pass through terrain, as he does.
+    // Teppo's bolts pass through terrain, as he does; the spear does not.
     if (shot.from === 'teppo') {
-      if (!near(shot.pos, p.pos, PLAYER.radius + TEPPO.bolt.radius)) return true;
+      const spear = shot.kind === 'spear';
+      if (spear && isSolid(state.world, shot.pos.x, shot.pos.y)) return false;
+      const radius = spear ? TEPPO.spear.radius : TEPPO.bolt.radius;
+      if (!near(shot.pos, p.pos, PLAYER.radius + radius)) return true;
       hurtPlayer(state, shot.damage);
+      if (spear && state.outcome === 'playing') attachRope(state);
       return false;
     }
 

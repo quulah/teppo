@@ -113,7 +113,7 @@ export function createParticles(): Particles {
           burst(event.pos, 16, ['#ffffff', '#e58cff', '#ffe066'], 70, 0.7);
           for (let n = 0; n < 5; n++) bubble(event.pos.x + rand() * 10 - 5, event.pos.y);
           break;
-        case 'tether':
+        case 'spearHit':
           burst(event.pos, 8, ['#ffe066', '#ffffff'], 45, 0.4);
           break;
         case 'tetherBreak':

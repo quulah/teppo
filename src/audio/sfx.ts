@@ -239,7 +239,12 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
   },
   lungeWindup: () => 0,
   lunge: (ctx, dest, t, e) => EFFECTS.teppoArrives(ctx, dest, t, { ...e, type: 'teppoArrives' }),
-  tether(ctx, dest, t) {
+  spearWindup: () => 0,
+  spearThrow: (ctx, dest, t, e) =>
+    EFFECTS.attack(ctx, dest, t, { ...e, type: 'attack', weapon: 'harpoon' }),
+  ropeHack: (ctx, dest, t, e) => EFFECTS.hit(ctx, dest, t, { ...e, type: 'hit' }),
+  ropeSnap: (ctx, dest, t, e) => EFFECTS.tetherBreak(ctx, dest, t, { ...e, type: 'tetherBreak' }),
+  spearHit(ctx, dest, t) {
     tone(ctx, dest, {
       type: 'sawtooth',
       freq: 70,

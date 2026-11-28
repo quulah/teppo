@@ -218,14 +218,34 @@ export const TEPPO = {
     /** Seconds between volleys, by phase. */
     interval: [2.2, 1.5],
   },
-  tether: {
-    interval: [9, 6.5],
-    pull: 55,
-    /** Diver's own swim speed is scaled by this while tethered, so the pull wins. */
-    swimFactor: 0.5,
-    breakDamage: 36,
-    reach: 14,
+  spear: {
+    interval: [8, 6],
+    windup: 0.7,
+    /** Seconds Teppo holds still after the throw. */
+    recover: 0.25,
+    speed: 150,
+    life: 2.5,
+    radius: 4,
+    damage: 8,
   },
+  rope: {
+    /** The tow only pulls the diver while farther than this from Teppo. */
+    length: 120,
+    waypointDistance: 200,
+    towSpeed: 50,
+    towTime: 4,
+    reelSpeed: 60,
+    /** Diver's own swim speed is scaled by this while roped, so the pull wins. */
+    swimFactor: 0.3,
+    /** Knife swings that cut the rope. */
+    hacks: 8,
+    /** Teppo's stun after the rope is cut by hacking. */
+    stun: 1.5,
+    /** Damage to Teppo that cuts the rope. */
+    breakDamage: 28,
+  },
+  /** The diver this close to Teppo is dragged under. */
+  tether: { reach: 14 },
   stun: 2,
   summons: 2,
   summonDistance: 48,

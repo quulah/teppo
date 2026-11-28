@@ -130,6 +130,8 @@ export interface Projectile {
   vel: Vec;
   damage: number;
   life: number;
+  /** Teppo's shots only; undefined is a bolt. */
+  kind?: 'bolt' | 'spear';
 }
 
 export interface InkCloud {
@@ -164,12 +166,21 @@ export interface Teppo {
   action: TeppoAction | null;
   hp: number;
   phase: 1 | 2;
-  /** Damage taken since the tether attached; null when not tethered. */
-  tether: { damage: number } | null;
+  /** The rope from a spear hit; null when not tethered. */
+  tether: {
+    /** Damage Teppo has taken since it attached. */
+    damage: number;
+    hacks: number;
+    phase: 'tow' | 'reel';
+    /** Seconds of towing left. */
+    timer: number;
+    /** Where Teppo tows the diver. */
+    waypoint: Vec;
+  } | null;
   warned: boolean;
   boltTimer: number;
   lungeTimer: number;
-  tetherTimer: number;
+  spearTimer: number;
   stunTimer: number;
 }
 
@@ -188,7 +199,11 @@ export type SimEvent =
   | { type: 'teppoRetreats'; pos: Vec }
   | { type: 'lungeWindup'; pos: Vec }
   | { type: 'lunge'; pos: Vec }
-  | { type: 'tether'; pos: Vec }
+  | { type: 'spearWindup'; pos: Vec }
+  | { type: 'spearThrow'; pos: Vec }
+  | { type: 'spearHit'; pos: Vec }
+  | { type: 'ropeHack'; pos: Vec }
+  | { type: 'ropeSnap'; pos: Vec }
   | { type: 'tetherBreak'; pos: Vec }
   | { type: 'phase2'; pos: Vec }
   | { type: 'claim'; pos: Vec; ending: 'pearl' | 'friend' }
