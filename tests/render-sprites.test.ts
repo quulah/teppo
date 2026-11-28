@@ -4,7 +4,7 @@ import { PALETTE } from '../src/render/palette';
 import { PixGrid, sway } from '../src/render/pixgrid';
 import {
   BOLT,
-  DIVER,
+  DIVER_SIZE,
   HARPOON,
   JELLYFISH,
   NODES,
@@ -12,13 +12,15 @@ import {
   TEPPO_SIZE,
   WARD,
   anglerGrid,
+  diverFrames,
   sharkGrid,
   teppoGrid,
   turtleGrid,
 } from '../src/render/sprites';
 
 const grids: Record<string, string[]> = {
-  diver: DIVER,
+  'diver kick 0': diverFrames()[0],
+  'diver kick 1': diverFrames()[1],
   jellyfish: JELLYFISH,
   harpoon: HARPOON,
   bolt: BOLT,
@@ -39,7 +41,10 @@ describe('sprite grids', () => {
     });
 
   it('has the documented sizes', () => {
-    expect([DIVER[0].length, DIVER.length]).toEqual([12, 12]);
+    expect([grids['diver kick 0'][0].length, grids['diver kick 0'].length]).toEqual([
+      DIVER_SIZE,
+      DIVER_SIZE,
+    ]);
     expect([grids.shark[0].length, grids.shark.length]).toEqual([24, 12]);
     expect([grids.teppo[0].length, grids.teppo.length]).toEqual([TEPPO_SIZE.w, TEPPO_SIZE.h]);
   });

@@ -5,13 +5,13 @@ import { PixGrid } from './pixgrid';
 import {
   ALERT_SWAP,
   BOLT,
-  DIVER,
   HARPOON,
   NODES,
   SALVE,
   TEPPO_SWAPS,
   WARD,
   anglerGrid,
+  diverFrames,
   fishFrames,
   jellyfishFrames,
   sharkGrid,
@@ -27,7 +27,7 @@ export interface Sprite {
 }
 
 export interface Sprites {
-  diver: Sprite;
+  diver: Sprite[];
   nodes: Record<Resource, Sprite>;
   enemies: Record<EnemyKind, { calm: Sprite[]; alert: Sprite[] }>;
   harpoon: Sprite;
@@ -88,7 +88,7 @@ export function buildSprites(): Sprites {
 
   const teppo = teppoGrid();
   return {
-    diver: buildSprite(DIVER),
+    diver: diverFrames().map((f) => buildSprite(f)),
     nodes,
     enemies: {
       jellyfish: creature(jellyfishFrames()),

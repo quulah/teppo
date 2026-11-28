@@ -5,6 +5,7 @@ import { TEPPO_SIZE } from './sprites';
 import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
+const KICK_SPEED = 8;
 
 /** Trident tip relative to Teppo's centre when he faces right. */
 export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
@@ -89,11 +90,14 @@ export function createEntities(sprites: Sprites): Entities {
     drawDiver(ctx, view, state) {
       const { player } = state;
       if (player.hp > 0 && player.invulnerable > 0 && Math.floor(view.time * 20) % 2 !== 0) return;
+      const swimming = Math.hypot(player.vel.x, player.vel.y) > KICK_SPEED;
+      const frame = swimming ? Math.floor(view.time * 7) % sprites.diver.length : 0;
+      const bob = swimming ? 0 : Math.sin(view.time * 2.5);
       drawSprite(
         ctx,
-        sprites.diver,
+        sprites.diver[frame],
         player.pos.x - view.camX,
-        player.pos.y - view.camY,
+        player.pos.y - view.camY + bob,
         player.facing,
       );
     },

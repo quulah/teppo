@@ -33,6 +33,8 @@ export const PALETTE: Record<string, string> = {
   D: '#6e8497',
   x: '#10141f',
   a: '#bfe9ff',
+  u: '#1c2f66',
+  U: '#5a86d6',
 };
 
 export const UI = {

@@ -1,23 +1,41 @@
 import { PixGrid, sway } from './pixgrid';
 
 /** Sprite grids face right; the rasteriser mirrors them for left. Characters index PALETTE. */
-export const DIVER = [
-  '....kkkk....',
-  '...kyyyyk...',
-  '..kyyccwyk..',
-  '..kyyccccyk.',
-  '..kyyyyyyk..',
-  'nnkkyyyykk..',
-  'nNkyyyyyykYY',
-  'nNkyyyyyykYY',
-  '.nkyyyyyyk..',
-  '..kkyyyykk..',
-  '.kook..kook.',
-  'koo....koo..',
-];
+export const DIVER_SIZE = 14;
+
+/** Two kick frames, swimming right. */
+export function diverFrames(): string[][] {
+  return [0, 1].map((kick) => {
+    const g = new PixGrid(DIVER_SIZE, DIVER_SIZE);
+    g.rect(3, 6, 4, 10, 'y');
+    g.rect(3, 6, 3, 10, 'Y');
+    g.set(4, 5, 'o');
+    g.rect(5, 6, 9, 9, 'u');
+    g.rect(9, 6, 9, 9, 'U');
+    g.line(8, 7, 11, 9 - kick, 'u');
+    g.set(11, 9 - kick, 's');
+    g.ellipse(7.5, 3, 3, 2.8, 'u');
+    g.rect(7, 1, 9, 1, 'U');
+    g.rect(8, 2, 10, 4, 'W');
+    g.rect(9, 2, 10, 3, 'c');
+    if (kick) {
+      g.rect(6, 10, 6, 11, 'u');
+      g.rect(8, 10, 8, 11, 'u');
+      g.rect(4, 12, 6, 12, 'B');
+      g.rect(8, 12, 10, 12, 'B');
+    } else {
+      g.line(6, 10, 4, 11, 'u');
+      g.line(8, 10, 10, 11, 'u');
+      g.rect(2, 12, 4, 12, 'B');
+      g.rect(10, 11, 12, 12, 'B');
+    }
+    g.outline();
+    return g.rows();
+  });
+}
 
 /** Lamp pixel relative to the diver sprite centre. */
-export const DIVER_LAMP = { x: 5, y: 1 };
+export const DIVER_LAMP = { x: 6, y: -1 };
 
 export const NODES: Record<string, string[]> = {
   shell: ['..kkk..', '.kssSk.', 'kssSssk', 'ksSsSsk', 'kssSssk', '.kSSSk.', '..kkk..'],
