@@ -116,8 +116,41 @@ const EFFECTS: { [T in SimEvent['type']]: Effect<T> } = {
     noise(ctx, dest, { filter: 'bandpass', freq: 1200, start: t, dur: 0.12, gain: 0.2 });
     return 0.25;
   },
-  inkSpit: (ctx, dest, t, e) => EFFECTS.hit(ctx, dest, t, { type: 'hit', pos: e.pos }),
-  inked: (ctx, dest, t, e) => EFFECTS.hurt(ctx, dest, t, { type: 'hurt', pos: e.pos }),
+  inkSpit(ctx, dest, t) {
+    noise(ctx, dest, {
+      filter: 'bandpass',
+      freq: 2600,
+      freqEnd: 500,
+      q: 2.5,
+      start: t,
+      dur: 0.16,
+      attack: 0.01,
+      gain: 0.14,
+    });
+    tone(ctx, dest, {
+      type: 'sine',
+      freq: 150,
+      freqEnd: 90,
+      start: t + 0.02,
+      dur: 0.1,
+      gain: 0.1,
+    });
+    return 0.2;
+  },
+  inked(ctx, dest, t) {
+    tone(ctx, dest, { type: 'sine', freq: 120, freqEnd: 50, start: t, dur: 0.3, gain: 0.4 });
+    noise(ctx, dest, {
+      filter: 'lowpass',
+      freq: 1200,
+      freqEnd: 150,
+      q: 1,
+      start: t,
+      dur: 0.5,
+      attack: 0.01,
+      gain: 0.28,
+    });
+    return 0.55;
+  },
   craft(ctx, dest, t) {
     tone(ctx, dest, { type: 'sine', freq: 659.25, start: t, dur: 0.35, gain: 0.18 });
     tone(ctx, dest, { type: 'sine', freq: 987.77, start: t + 0.13, dur: 0.55, gain: 0.18 });
