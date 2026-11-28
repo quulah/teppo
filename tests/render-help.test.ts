@@ -17,6 +17,11 @@ describe('help text', () => {
     expect(HELP_KEYS.find(([key]) => key === 'F')?.[1]).toBe('INTERACT (HOLD)');
   });
 
+  it('tips the bolts without naming the rope', () => {
+    expect(HELP_TIPS).toContain('CRAFT BOLTS FOR THE HARPOON GUN');
+    expect(lines.join(' ')).not.toMatch(/ROPE|TETHER/i);
+  });
+
   it('only uses glyphs the font has, and fits the panel', () => {
     for (const line of lines)
       for (const ch of line.toUpperCase()) if (ch !== ' ') expect(GLYPHS[ch], ch).toBeDefined();

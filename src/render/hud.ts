@@ -3,7 +3,7 @@ import { scoreBreakdown } from '../sim/score';
 import { encounterBegun } from '../sim/teppo';
 import type { GameState, Resource } from '../sim/types';
 import type { Sprites } from './atlas';
-import type { Font } from './font';
+import { textWidth, type Font } from './font';
 import { UI } from './palette';
 import { bar, clock, panel } from './ui';
 import { HEIGHT, WIDTH, type View } from './view';
@@ -12,6 +12,40 @@ const PIXELS_PER_METRE = 10;
 const RESOURCES: Resource[] = ['shell', 'stone', 'kelp', 'scrap', 'pearl'];
 const BAR_X = 15;
 const BAR_W = 66;
+
+export interface WeaponLabel {
+  text: string;
+  /** The icon is the knife: no gun, no bolts, or the rope is on. */
+  knife: boolean;
+  /** The gun is owned but has no bolts. */
+  empty: boolean;
+  colour: string;
+}
+
+export function weaponLabel(gun: boolean, ammo: number, tethered: boolean): WeaponLabel {
+  if (!gun) return { text: 'KNIFE', knife: true, empty: false, colour: UI.text };
+  if (tethered) return { text: 'KNIFE', knife: true, empty: false, colour: UI.highlight };
+  if (ammo <= 0) return { text: 'HARPOON EMPTY', knife: true, empty: true, colour: UI.warn };
+  return { text: `HARPOON X${ammo}`, knife: false, empty: false, colour: UI.good };
+}
+
+const HACK_BAR_W = 30;
+
+/** Flashing prompt and cut progress just under the diver while roped. */
+export function drawRopeHint(
+  ctx: CanvasRenderingContext2D,
+  font: Font,
+  view: View,
+  state: GameState,
+): void {
+  const rope = state.teppo.tether;
+  if (!rope) return;
+  const x = Math.round(state.player.pos.x - view.camX);
+  const y = Math.min(HEIGHT - 30, Math.round(state.player.pos.y - view.camY) + 14);
+  const blink = Math.floor(view.time * 5) % 2 === 0;
+  font.drawCentred(ctx, 'HACK THE ROPE!', x, y, blink ? UI.highlight : '#ffffff');
+  bar(ctx, x - HACK_BAR_W / 2, y + 7, HACK_BAR_W, 5, rope.hacks / TEPPO.rope.hacks, UI.highlight);
+}
 
 export interface Hud {
   draw(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
@@ -48,10 +82,11 @@ export function createHud(font: Font, sprites: Sprites): Hud {
       );
       font.draw(ctx, String(Math.ceil(player.oxygen)), BAR_X + 3, 15, '#ffffff');
 
-      const harpoon = player.upgrades.harpoon;
-      panel(ctx, 2, 27, 50, 11);
-      icon(ctx, harpoon ? sprites.harpoon : sprites.knife, 5, 28);
-      font.draw(ctx, harpoon ? 'HARPOON' : 'KNIFE', 17, 30, harpoon ? UI.good : UI.text);
+      const weapon = weaponLabel(player.upgrades.harpoon, player.ammo, teppo.tether !== null);
+      panel(ctx, 2, 27, 21 + textWidth(weapon.text), 11);
+      icon(ctx, weapon.knife ? sprites.knife : sprites.harpoon, 5, 28);
+      const weaponColour = weapon.empty ? (blink ? UI.warn : UI.dim) : weapon.colour;
+      font.draw(ctx, weapon.text, 17, 30, weaponColour);
 
       panel(ctx, WIDTH - 84, 2, 82, 23);
       font.drawRight(ctx, `${Math.floor(player.pos.y / PIXELS_PER_METRE)}M`, WIDTH - 5, 5, UI.text);
@@ -78,6 +113,7 @@ export function createHud(font: Font, sprites: Sprites): Hud {
         font.draw(ctx, `x${player.wardCharges}`, x + 9, HEIGHT - 10, UI.good);
       }
 
+      drawRopeHint(ctx, font, view, state);
       if (encounterBegun(teppo)) {
         panel(ctx, 90, 2, 140, 15);
         font.draw(ctx, 'TEPPO', 94, 4, UI.text);

@@ -1,7 +1,15 @@
 import { PLAYER, TILE } from '../sim/config';
 import type { GameState, World } from '../sim/types';
 import { zoneBlend } from './depth';
-import { TEPPO_TIP, lairFloor, teppoFacing, teppoVisible } from './entities';
+import {
+  TEPPO_EYES,
+  TEPPO_TIP,
+  lairFloor,
+  teppoPoint,
+  teppoProximity,
+  teppoVisible,
+  windupProgress,
+} from './entities';
 import { CLOUD_FX } from './inkclouds';
 import { INK_FX } from './ink';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
@@ -170,7 +178,16 @@ export function createLighting(): Lighting {
       for (const pocket of world.airPockets)
         add(pocket.pos.x, pocket.pos.y, pocket.radius * 1.8, 0.35, '191, 233, 255', 0.12);
       for (const shot of state.projectiles)
-        if (shot.from === 'teppo') add(shot.pos.x, shot.pos.y, 26, 0.9, '255, 79, 216', 0.4);
+        if (shot.kind === 'spear')
+          add(
+            shot.pos.x,
+            shot.pos.y,
+            22,
+            0.85,
+            state.teppo.phase === 2 ? '255, 79, 216' : '95, 224, 208',
+            0.4,
+          );
+        else if (shot.from === 'teppo') add(shot.pos.x, shot.pos.y, 26, 0.9, '255, 79, 216', 0.4);
         else add(shot.pos.x, shot.pos.y, 12, 0.5, '255, 255, 255', 0.15);
       for (const cloud of state.inkClouds)
         add(
@@ -183,17 +200,22 @@ export function createLighting(): Lighting {
         );
       if (teppoVisible(state, view)) {
         const glow = state.teppo.phase === 2 ? '255, 79, 216' : '95, 224, 208';
-        const face = teppoFacing(state);
         const fade = state.teppo.state === 'gone' ? 1 - view.retreat : 1;
-        add(state.teppo.pos.x, state.teppo.pos.y, 70, 0.8 * fade, glow, 0.15 * fade);
-        add(
-          state.teppo.pos.x + face * TEPPO_TIP.x,
-          state.teppo.pos.y + TEPPO_TIP.y,
-          34,
-          0.95 * fade,
-          glow,
-          0.45 * fade,
-        );
+        const tip = teppoPoint(state, view, TEPPO_TIP);
+        if (state.teppo.state === 'waiting') {
+          const near = teppoProximity(state);
+          add(state.teppo.pos.x, state.teppo.pos.y, 30 + 20 * near, 0.1 + 0.2 * near, glow, 0.03);
+          add(tip.x, tip.y, 10 + 8 * near, 0.4 + 0.5 * near, glow, 0.15 + 0.25 * near);
+          for (const eye of TEPPO_EYES) {
+            const p = teppoPoint(state, view, eye);
+            const k = near * near;
+            add(p.x, p.y, 4 + 8 * k, 0.35 + 0.6 * k, '255, 224, 102', 0.15 + 0.35 * k);
+          }
+        } else {
+          const flare = Math.max(windupProgress(state, 'spear'), windupProgress(state, 'lunge'));
+          add(state.teppo.pos.x, state.teppo.pos.y, 70 + 25 * flare, 0.8 * fade, glow, 0.15 * fade);
+          add(tip.x, tip.y, 34 + 30 * flare, 0.95 * fade, glow, (0.45 + 0.3 * flare) * fade);
+        }
       }
 
       const { pearl, cage } = state.lair;

@@ -1,6 +1,6 @@
 import type { ScoreEntry } from '../scores';
 import type { Screen } from '../screen';
-import { RECIPE_COSTS } from '../sim/config';
+import { AMMO, RECIPE_COSTS } from '../sim/config';
 import { RECIPES, canCraft, isOwned } from '../sim/crafting';
 import type { GameState, Outcome, Resource } from '../sim/types';
 import type { Sprites } from './atlas';
@@ -37,6 +37,7 @@ const CONTROLS: [string, string][] = [
 ];
 
 const ROW = 8;
+const NEEDS_GUN = 'NEEDS THE HARPOON GUN';
 
 export interface Screens {
   title(ctx: CanvasRenderingContext2D, view: View, board: ScoreEntry[]): void;
@@ -123,13 +124,15 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
         const y = 40 + i * 14;
         const owned = isOwned(state, recipe.id);
         const ready = canCraft(state, recipe.id);
+        const locked = recipe.id === 'bolts' && !state.player.upgrades.harpoon;
         if (i === selection) {
           ctx.fillStyle = '#1d3c5a';
           ctx.fillRect(22, y - 3, 276, 16);
           font.draw(ctx, '>', 25, y + 1, UI.highlight);
         }
+        ctx.globalAlpha = locked ? 0.55 : 1;
         font.draw(ctx, recipe.name, 33, y, i === selection ? UI.highlight : UI.text);
-        font.draw(ctx, recipe.effect, 33, y + 6, UI.dim);
+        font.draw(ctx, locked ? NEEDS_GUN : recipe.effect, 33, y + 6, locked ? UI.warn : UI.dim);
 
         let x = 160;
         for (const [kind, need] of Object.entries(RECIPE_COSTS[recipe.id]) as [
@@ -142,13 +145,29 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
           x += 34;
         }
         if (owned) font.drawRight(ctx, 'OWNED', 292, y + 2, UI.dim);
+        else if (recipe.id === 'bolts')
+          font.drawRight(
+            ctx,
+            `HAVE ${state.player.ammo}/${AMMO.cap}`,
+            292,
+            y + 2,
+            ready ? UI.good : UI.dim,
+          );
         else if (ready) font.drawRight(ctx, 'READY', 292, y + 2, UI.good);
         else if (recipe.id === 'salve')
           font.drawRight(ctx, `HAVE ${state.player.salves}`, 292, y + 2, UI.dim);
+        ctx.globalAlpha = 1;
       });
       ctx.fillStyle = UI.panelEdge;
       ctx.fillRect(22, 138, 276, 1);
-      font.draw(ctx, RECIPES[selection].usage, 24, 142, UI.text);
+      const lockedPick = RECIPES[selection].id === 'bolts' && !state.player.upgrades.harpoon;
+      font.draw(
+        ctx,
+        lockedPick ? NEEDS_GUN : RECIPES[selection].usage,
+        24,
+        142,
+        lockedPick ? UI.warn : UI.text,
+      );
       font.draw(ctx, 'UP/DOWN SELECT   ENTER CRAFT   E CLOSE', 24, 154, UI.dim);
       font.drawRight(ctx, 'H HELP', 292, 154, UI.dim);
     },
