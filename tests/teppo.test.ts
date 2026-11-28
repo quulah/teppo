@@ -276,6 +276,55 @@ describe('the rope spear', () => {
     expect(state.player.hp).toBe(1e6);
   });
 
+  /** Diver `distance` px left of Teppo, swimming down; `after` is the move once the spear is thrown. */
+  function swimmingTarget(
+    distance: number,
+    moveY: -1 | 0 | 1,
+    after: -1 | 0 | 1,
+  ): SimEvent['type'][] {
+    const state = spearing();
+    state.player.upgrades.lamp = true;
+    state.player.pos.x = state.teppo.pos.x - distance;
+    const seen: SimEvent['type'][] = [];
+    let thrown = false;
+    for (let i = 0; i < 360; i++) {
+      step(state, { ...IDLE, moveY: thrown ? after : moveY }, DT);
+      seen.push(...state.events.map((e) => e.type));
+      if (seen.includes('spearThrow')) thrown = true;
+    }
+    return seen;
+  }
+
+  it.each([100, 160, 220])('hits a diver swimming across its line at %i px', (distance) => {
+    expect(swimmingTarget(distance, 1, 1)).toContain('spearHit');
+  });
+
+  it('hits a stationary diver', () => {
+    expect(swimmingTarget(160, 0, 0)).toContain('spearHit');
+  });
+
+  it('misses a diver who reverses after the throw', () => {
+    expect(swimmingTarget(160, 1, -1)).not.toContain('spearHit');
+  });
+
+  it('shows the led direction on the aim line throughout the windup', () => {
+    const state = spearing();
+    state.player.upgrades.lamp = true;
+    state.player.pos.x = state.teppo.pos.x - 160;
+    for (let i = 0; i < 20; i++) step(state, { ...IDLE, moveY: 1 }, DT);
+    const { pos, vel } = state.player;
+    const flight =
+      (Math.hypot(pos.x - state.teppo.pos.x, pos.y - state.teppo.pos.y) / TEPPO.spear.speed) *
+      TEPPO.spear.lead;
+    const dx = pos.x + vel.x * flight - state.teppo.pos.x;
+    const dy = pos.y + vel.y * flight - state.teppo.pos.y;
+    const aim = state.teppo.action!.aim;
+    expect(state.teppo.action).toMatchObject({ kind: 'spear', phase: 'windup' });
+    expect(aim.x).toBeCloseTo(dx / Math.hypot(dx, dy), 1);
+    expect(aim.y).toBeCloseTo(dy / Math.hypot(dx, dy), 1);
+    expect(aim.y).toBeGreaterThan(0.05);
+  });
+
   it('is stopped by terrain', () => {
     const state = spearing();
     for (let ty = 0; ty < state.world.height; ty++)

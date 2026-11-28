@@ -128,10 +128,22 @@ function startLunge(state: GameState): void {
   state.events.push({ type: 'lungeWindup', pos: { ...t.pos } });
 }
 
+/** Unit direction to where the diver will be if they keep their velocity, led by `spear.lead`. */
+function ledAim(state: GameState): Vec {
+  const { pos, vel } = state.player;
+  const c = TEPPO.spear;
+  const flight =
+    (Math.hypot(pos.x - state.teppo.pos.x, pos.y - state.teppo.pos.y) / c.speed) * c.lead;
+  const dx = pos.x + vel.x * flight - state.teppo.pos.x;
+  const dy = pos.y + vel.y * flight - state.teppo.pos.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  return { x: dx / dist, y: dy / dist };
+}
+
 function startSpear(state: GameState): void {
   const t = state.teppo;
   t.spearTimer = TEPPO.spear.interval[t.phase - 1];
-  t.action = { kind: 'spear', phase: 'windup', timer: TEPPO.spear.windup, aim: unitToDiver(state) };
+  t.action = { kind: 'spear', phase: 'windup', timer: TEPPO.spear.windup, aim: ledAim(state) };
   state.events.push({ type: 'spearWindup', pos: { ...t.pos } });
 }
 
@@ -162,7 +174,7 @@ function updateAction(state: GameState, dt: number): void {
   action.timer -= dt;
   if (action.phase === 'windup') {
     t.vel = { x: 0, y: 0 };
-    action.aim = unitToDiver(state);
+    action.aim = action.kind === 'spear' ? ledAim(state) : unitToDiver(state);
     if (action.timer > 0) return;
     action.phase = 'active';
     if (action.kind === 'lunge') {

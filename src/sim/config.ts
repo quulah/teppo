@@ -225,10 +225,12 @@ export const TEPPO = {
     windup: 0.7,
     /** Seconds Teppo holds still after the throw. */
     recover: 0.25,
-    speed: 150,
+    speed: 240,
     life: 2.5,
-    radius: 4,
+    radius: 7,
     damage: 8,
+    /** Fraction of the diver's predicted displacement the throw leads by. */
+    lead: 1,
   },
   rope: {
     /** The tow only pulls the diver while farther than this from Teppo. */
