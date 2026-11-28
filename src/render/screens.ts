@@ -97,6 +97,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
     },
 
     crafting(ctx, state, selection) {
+      dim(ctx, WIDTH, HEIGHT, 0.5);
       panel(ctx, 16, 14, 288, 152, 0.92);
       font.draw(ctx, 'CRAFTING', 24, 20, UI.highlight, 2);
       RECIPES.forEach((recipe, i) => {

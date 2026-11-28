@@ -4,6 +4,7 @@ import type { GameState } from '../sim/types';
 import { buildSprites } from './atlas';
 import { createEntities } from './entities';
 import { createFont } from './font';
+import { drawGateDark, drawGateHint } from './gate';
 import { createHud } from './hud';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
@@ -36,7 +37,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const view: View = { camX: 0, camY: 0, time: 0 };
   let lastTime = performance.now() / 1000;
 
-  function drawScene(state: GameState, alpha: number, dt: number): void {
+  function placeCamera(state: GameState): void {
     const { world, player } = state;
     view.camX = Math.round(
       Math.max(0, Math.min(world.width * TILE - WIDTH, player.pos.x - WIDTH / 2)),
@@ -44,7 +45,19 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     view.camY = Math.round(
       Math.max(0, Math.min(world.height * TILE - HEIGHT, player.pos.y - HEIGHT / 2)),
     );
+  }
 
+  function drawBackdrop(state: GameState): void {
+    const { world } = state;
+    terrain.drawBackground(ctx, view, world);
+    lighting.drawRays(ctx, view, world);
+    drawPlants(ctx, view, world, false);
+    terrain.drawTerrain(ctx, view, world);
+    drawPlants(ctx, view, world, true);
+  }
+
+  function drawScene(state: GameState, alpha: number, dt: number): void {
+    const { world } = state;
     terrain.drawBackground(ctx, view, world);
     lighting.drawRays(ctx, view, world);
     drawPlants(ctx, view, world, false);
@@ -62,7 +75,6 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     entities.drawNodes(ctx, view, state);
     entities.drawEnemies(ctx, view, state);
     entities.drawTeppo(ctx, view, state);
-    entities.drawDiver(ctx, view, state);
     entities.drawProjectiles(ctx, view, state, alpha);
     drawPlants(ctx, view, world, true);
 
@@ -73,6 +85,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     ctx.imageSmoothingEnabled = true;
     lighting.drawDarkness(ctx, view, state);
     ctx.imageSmoothingEnabled = false;
+    drawGateDark(ctx, view, state);
+    entities.drawDiver(ctx, view, state);
   }
 
   function resize(): void {
@@ -95,20 +109,23 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       view.time = now;
       ctx.imageSmoothingEnabled = false;
 
+      placeCamera(state);
+      if (screen.kind === 'title') {
+        drawBackdrop(state);
+        return screens.title(ctx, view, screen.board);
+      }
       drawScene(state, alpha, dt);
       switch (screen.kind) {
-        case 'title':
-          return screens.title(ctx, view, screen.board);
         case 'score':
           return screens.score(ctx, view, state, screen);
         case 'crafting':
-          hud.draw(ctx, view, state);
           return screens.crafting(ctx, state, screen.selection);
         case 'paused':
           hud.draw(ctx, view, state);
           return screens.paused(ctx);
         case 'playing':
-          return hud.draw(ctx, view, state);
+          hud.draw(ctx, view, state);
+          return drawGateHint(ctx, font, state);
       }
     },
   };
