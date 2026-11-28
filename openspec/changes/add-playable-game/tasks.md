@@ -35,7 +35,7 @@ Stages are delegation units. Stage 1 lands on `main` first; stages 2 and 3 run i
 
 ## 4. Browser smoke test and tuning
 
-- [ ] 4.1 Add Playwright, `playwright.config.ts` (builds and serves `dist/`), `e2e/smoke.spec.ts` per design.md; screenshots to `e2e/screenshots/` (git-ignored)
-- [ ] 4.2 `mise run e2e-setup` and `mise run e2e` pass in the sandbox
+- [x] 4.1 Add Playwright, `playwright.config.ts` (builds and serves `dist/`), `e2e/smoke.spec.ts` per design.md; screenshots to `e2e/screenshots/` (git-ignored)
+- [x] 4.2 `mise run e2e-setup` and `mise run e2e` pass in the sandbox
 - [ ] 4.3 Play-test pass: adjust `config.ts` so a competent run lasts about five minutes
-- [ ] 4.4 README with how to run and play
+- [x] 4.4 README with how to run and play
