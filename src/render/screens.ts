@@ -5,6 +5,7 @@ import { RECIPES, canCraft, isOwned } from '../sim/crafting';
 import type { GameState, Outcome, Resource } from '../sim/types';
 import type { Sprites } from './atlas';
 import type { Font } from './font';
+import { drawHelpPanel } from './help';
 import { UI } from './palette';
 import { dim, panel } from './ui';
 import { HEIGHT, WIDTH, type View } from './view';
@@ -40,6 +41,7 @@ const ROW = 8;
 export interface Screens {
   title(ctx: CanvasRenderingContext2D, view: View, board: ScoreEntry[]): void;
   paused(ctx: CanvasRenderingContext2D): void;
+  help(ctx: CanvasRenderingContext2D): void;
   crafting(ctx: CanvasRenderingContext2D, state: GameState, selection: number): void;
   score(
     ctx: CanvasRenderingContext2D,
@@ -97,13 +99,20 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
 
       board(ctx, entries, 176, 72, null);
       prompt(ctx, view, 'PRESS ENTER TO DIVE', HEIGHT - 18);
+      font.drawRight(ctx, 'H HELP', WIDTH - 5, HEIGHT - 9, UI.dim);
     },
 
     paused(ctx) {
       dim(ctx, WIDTH, HEIGHT, 0.6);
-      panel(ctx, 90, 66, 140, 46);
+      panel(ctx, 90, 66, 140, 54);
       font.drawCentred(ctx, 'PAUSED', WIDTH / 2, 74, UI.highlight, 3);
       font.drawCentred(ctx, 'P OR ESC TO RESUME', WIDTH / 2, 98, UI.dim);
+      font.drawCentred(ctx, 'H HELP', WIDTH / 2, 108, UI.dim);
+    },
+
+    help(ctx) {
+      dim(ctx, WIDTH, HEIGHT, 0.6);
+      drawHelpPanel(ctx, font);
     },
 
     crafting(ctx, state, selection) {
@@ -141,6 +150,7 @@ export function createScreens(font: Font, sprites: Sprites): Screens {
       ctx.fillRect(22, 138, 276, 1);
       font.draw(ctx, RECIPES[selection].usage, 24, 142, UI.text);
       font.draw(ctx, 'UP/DOWN SELECT   ENTER CRAFT   E CLOSE', 24, 154, UI.dim);
+      font.drawRight(ctx, 'H HELP', 292, 154, UI.dim);
     },
 
     score(ctx, view, state, screen) {

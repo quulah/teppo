@@ -7,6 +7,7 @@ import { createFish } from './fish';
 import { createFont } from './font';
 import { drawGateDark, drawGateHint } from './gate';
 import { createCraftNotice, drawReminder } from './guidance';
+import { drawHelpHint } from './help';
 import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
 import { createInkTracker, createInkWisps } from './ink';
@@ -46,6 +47,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const craftNotice = createCraftNotice();
   const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
   let ink = 0;
+  /** Scene captured when help opens; help redraws over it so nothing animates behind the panel. */
+  let frozen: HTMLCanvasElement | null = null;
   let lastTime = performance.now() / 1000;
 
   function placeCamera(state: GameState): void {
@@ -116,41 +119,62 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   }
   resize();
 
+  function drawScreen(
+    state: GameState,
+    screen: Exclude<Screen, { kind: 'help' }>,
+    alpha: number,
+  ): void {
+    const now = performance.now() / 1000;
+    const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - lastTime));
+    lastTime = now;
+    view.time = now;
+    view.retreat = retreat.update(state, dt);
+    ink = inkTracker.update(state, dt);
+    ctx.imageSmoothingEnabled = false;
+
+    placeCamera(state);
+    fish.update(state, view, dt);
+    craftNotice.update(state, dt, screen.kind === 'playing');
+    if (screen.kind === 'title') {
+      drawBackdrop(state);
+      return screens.title(ctx, view, screen.board);
+    }
+    drawScene(state, alpha, dt);
+    switch (screen.kind) {
+      case 'score':
+        return screens.score(ctx, view, state, screen);
+      case 'crafting':
+        return screens.crafting(ctx, state, screen.selection);
+      case 'paused':
+        hud.draw(ctx, view, state);
+        return screens.paused(ctx);
+      case 'playing':
+        hud.draw(ctx, view, state);
+        drawCageProgress(ctx, view, state);
+        drawLairHints(ctx, font, state);
+        drawReminder(ctx, font, state);
+        craftNotice.draw(ctx, font);
+        drawHelpHint(ctx, font);
+        return drawGateHint(ctx, font, state);
+    }
+  }
+
   return {
     resize,
     draw(state, screen, alpha) {
-      const now = performance.now() / 1000;
-      const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - lastTime));
-      lastTime = now;
-      view.time = now;
-      view.retreat = retreat.update(state, dt);
-      ink = inkTracker.update(state, dt);
-      ctx.imageSmoothingEnabled = false;
-
-      placeCamera(state);
-      fish.update(state, view, dt);
-      craftNotice.update(state, dt, screen.kind === 'playing');
-      if (screen.kind === 'title') {
-        drawBackdrop(state);
-        return screens.title(ctx, view, screen.board);
+      if (screen.kind !== 'help') {
+        frozen = null;
+        return drawScreen(state, screen, alpha);
       }
-      drawScene(state, alpha, dt);
-      switch (screen.kind) {
-        case 'score':
-          return screens.score(ctx, view, state, screen);
-        case 'crafting':
-          return screens.crafting(ctx, state, screen.selection);
-        case 'paused':
-          hud.draw(ctx, view, state);
-          return screens.paused(ctx);
-        case 'playing':
-          hud.draw(ctx, view, state);
-          drawCageProgress(ctx, view, state);
-          drawLairHints(ctx, font, state);
-          drawReminder(ctx, font, state);
-          craftNotice.draw(ctx, font);
-          return drawGateHint(ctx, font, state);
+      if (frozen) ctx.drawImage(frozen, 0, 0);
+      else {
+        drawScreen(state, screen.from, alpha);
+        frozen = document.createElement('canvas');
+        frozen.width = WIDTH;
+        frozen.height = HEIGHT;
+        frozen.getContext('2d')!.drawImage(canvas, 0, 0);
       }
+      screens.help(ctx);
     },
   };
 }
