@@ -9,6 +9,12 @@ export class PixGrid {
     this.cells = Array.from({ length: h }, () => Array<string>(w).fill('.'));
   }
 
+  static from(rows: string[]): PixGrid {
+    const g = new PixGrid(rows[0].length, rows.length);
+    rows.forEach((row, y) => [...row].forEach((c, x) => (g.cells[y][x] = c)));
+    return g;
+  }
+
   get(x: number, y: number): string {
     return this.cells[y]?.[x] ?? '.';
   }

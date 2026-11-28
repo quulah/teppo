@@ -2,6 +2,7 @@ import { WORLD } from '../sim/config';
 import type { EnemyKind, Resource } from '../sim/types';
 import { PALETTE } from './palette';
 import { PixGrid } from './pixgrid';
+import { pickStep, rotatedVariants } from './rotate';
 import {
   ALERT_SWAP,
   BOLT,
@@ -20,10 +21,24 @@ import {
   jellyfishFrames,
   pearlGrid,
   sharkGrid,
+  spearGrid,
   squidFrames,
   teppoGrid,
   turtleGrid,
 } from './sprites';
+
+export const DIVER_STEPS = 24;
+export const SQUID_STEPS = 16;
+export const SHARK_STEPS = 24;
+export const SPEAR_STEPS = 16;
+
+/** Every animation frame pre-rotated to `steps` evenly spaced clockwise angles from 0 (facing right). */
+export interface Rotated {
+  steps: number;
+  frames: Sprite[][];
+}
+
+type Rotating = 'shark' | 'squid';
 
 export interface Sprite {
   w: number;
@@ -33,10 +48,13 @@ export interface Sprite {
 }
 
 export interface Sprites {
-  diver: Sprite[];
+  diver: Rotated;
   nodes: Record<Resource, Sprite>;
-  enemies: Record<EnemyKind, { calm: Sprite[]; alert: Sprite[] }>;
+  enemies: Record<Exclude<EnemyKind, Rotating>, { calm: Sprite[]; alert: Sprite[] }>;
+  rotating: Record<Rotating, { calm: Rotated; alert: Rotated }>;
+  /** HUD icon; flight uses `spear`. */
   harpoon: Sprite;
+  spear: Rotated;
   knife: Sprite;
   ink: Sprite;
   bolt: Sprite;
@@ -74,6 +92,17 @@ export function buildSprite(rows: string[], swap: Record<string, string> = {}): 
   return { w, h, right, left };
 }
 
+export function buildRotated(
+  frames: string[][],
+  steps: number,
+  swap: Record<string, string> = {},
+): Rotated {
+  return {
+    steps,
+    frames: frames.map((rows) => rotatedVariants(rows, steps).map((v) => buildSprite(v, swap))),
+  };
+}
+
 function pocketSprite(): HTMLCanvasElement {
   const size = WORLD.airPocketRadius * 2 + 2;
   const g = new PixGrid(size, size);
@@ -97,16 +126,25 @@ export function buildSprites(): Sprites {
 
   const teppo = teppoGrid();
   return {
-    diver: diverFrames().map((f) => buildSprite(f)),
+    diver: buildRotated(diverFrames(), DIVER_STEPS),
     nodes,
     enemies: {
       jellyfish: creature(jellyfishFrames()),
       turtle: creature([turtle]),
-      shark: creature(fishFrames(sharkGrid(), 5)),
       anglerfish: creature(fishFrames(anglerGrid(), 3)),
-      squid: creature(squidFrames(), SQUID_ALERT_SWAP),
+    },
+    rotating: {
+      shark: {
+        calm: buildRotated(fishFrames(sharkGrid(false), 5), SHARK_STEPS),
+        alert: buildRotated(fishFrames(sharkGrid(false), 5), SHARK_STEPS, ALERT_SWAP),
+      },
+      squid: {
+        calm: buildRotated(squidFrames(), SQUID_STEPS),
+        alert: buildRotated(squidFrames(), SQUID_STEPS, SQUID_ALERT_SWAP),
+      },
     },
     harpoon: buildSprite(HARPOON),
+    spear: buildRotated([spearGrid()], SPEAR_STEPS),
     knife: buildSprite(KNIFE),
     ink: buildSprite(INK),
     bolt: buildSprite(BOLT),
@@ -120,6 +158,20 @@ export function buildSprites(): Sprites {
     pocket: pocketSprite(),
     lair: { pearl: buildSprite(pearlGrid()), cage: cageFrames().map((f) => buildSprite(f)) },
   };
+}
+
+/** Draws the nearest pre-rotated step of `angle`; `facing` mirrors the finished variant. */
+export function drawRotated(
+  ctx: CanvasRenderingContext2D,
+  rotated: Rotated,
+  frame: number,
+  angle: number,
+  x: number,
+  y: number,
+  facing = 1,
+): void {
+  const variants = rotated.frames[frame % rotated.frames.length];
+  drawSprite(ctx, variants[pickStep(angle, rotated.steps)], x, y, facing);
 }
 
 export function drawSprite(

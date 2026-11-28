@@ -1,13 +1,26 @@
 import { TILE } from '../sim/config';
 import type { GameState } from '../sim/types';
-import { drawSprite, type Sprites } from './atlas';
+import { DIVER_STEPS, drawRotated, drawSprite, type Sprites } from './atlas';
 import { hash } from './hash';
+import { createTracker } from './motion';
 import { RETREAT_SINK } from './retreat';
-import { CAGE_SIZE, TEPPO_SIZE } from './sprites';
+import { clamp, easeAngle, snapAngle } from './rotate';
+import { CAGE_SIZE, SQUID_JET_FRAMES, TEPPO_SIZE } from './sprites';
 import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
-const KICK_SPEED = 8;
+/** Below this speed (px/s) a creature counts as idle and drifts rather than swims. */
+const IDLE_SPEED = 8;
+const DEG = Math.PI / 180;
+const DIVER_IDLE_PITCH = -15 * DEG;
+const SHARK_MAX_PITCH = 30 * DEG;
+const SQUID_IDLE_TILT = 15 * DEG;
+const TURN_RATE = 8;
+const SQUID_PULSE = 4;
+const SQUID_FLEE_PULSE = 10;
+const SQUID_WAVE = 2.5;
+/** Flipper sweep per frame index: up, level, down, level. */
+const KICK_CYCLE = [0, 1, 2, 1];
 const INK_WAKE = '#7a3fb0';
 const WAKE_DOTS = 3;
 
@@ -37,11 +50,35 @@ export interface Entities {
   drawEnemies(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawTeppo(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawDiver(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  /** Eases the diver's pitch and sets `view.diverPitch`; call before lighting reads it. Safe to repeat within a frame. */
+  trackDiver(view: View, state: GameState): void;
   drawProjectiles(ctx: CanvasRenderingContext2D, view: View, state: GameState, alpha: number): void;
 }
 
 export function createEntities(sprites: Sprites): Entities {
+  const diverTracks = createTracker();
+  const squidTracks = createTracker();
+  const sharkTracks = createTracker();
+
+  function trackDiver(view: View, state: GameState) {
+    const { player } = state;
+    const track = diverTracks.update(player, player.pos, view.time);
+    const speed = Math.hypot(player.vel.x, player.vel.y);
+    const target =
+      speed > IDLE_SPEED
+        ? clamp(Math.atan2(player.vel.y, Math.abs(player.vel.x)), -Math.PI / 2, Math.PI / 2)
+        : DIVER_IDLE_PITCH;
+    track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
+    track.phase += track.dt * (2 + speed / 10);
+    view.diverPitch = snapAngle(track.angle, DIVER_STEPS);
+    return { track, speed };
+  }
+
   return {
+    trackDiver(view, state) {
+      trackDiver(view, state);
+    },
+
     drawCage(ctx, view, state) {
       const { cage } = state.lair;
       const frame = sprites.lair.cage[Math.floor(view.time * 1.5) % sprites.lair.cage.length];
@@ -81,16 +118,53 @@ export function createEntities(sprites: Sprites): Entities {
 
     drawEnemies(ctx, view, state) {
       state.enemies.forEach((enemy, i) => {
-        const set = sprites.enemies[enemy.kind];
-        const frames = enemy.hostile ? set.alert : set.calm;
-        const squid = enemy.kind === 'squid';
-        const frame =
-          squid && enemy.flee > 0
-            ? frames[frames.length - 1]
-            : frames[Math.floor(view.time * 5 + i) % (squid ? frames.length - 1 : frames.length)];
         const stunned = enemy.stun > 0 && Math.floor(view.time * 20) % 2 === 0;
         if (stunned) ctx.globalAlpha = 0.5;
-        drawSprite(ctx, frame, enemy.pos.x - view.camX, enemy.pos.y - view.camY, enemy.facing);
+        const x = enemy.pos.x - view.camX;
+        const y = enemy.pos.y - view.camY;
+        if (enemy.kind === 'squid') {
+          const set = sprites.rotating.squid;
+          const track = squidTracks.update(enemy, enemy.pos, view.time);
+          const moving = Math.hypot(track.vx, track.vy) > IDLE_SPEED;
+          const target = moving
+            ? Math.atan2(track.vy, track.vx)
+            : -Math.PI / 2 + enemy.facing * SQUID_IDLE_TILT;
+          track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
+          track.phase +=
+            track.dt * (moving ? (enemy.flee > 0 ? SQUID_FLEE_PULSE : SQUID_PULSE) : SQUID_WAVE);
+          const frame = moving
+            ? Math.floor(track.phase) % SQUID_JET_FRAMES
+            : SQUID_JET_FRAMES + (Math.floor(track.phase) % 2);
+          drawRotated(ctx, enemy.hostile ? set.alert : set.calm, frame, track.angle, x, y);
+        } else if (enemy.kind === 'shark') {
+          const set = sprites.rotating.shark;
+          const track = sharkTracks.update(enemy, enemy.pos, view.time);
+          const moving = Math.hypot(track.vx, track.vy) > IDLE_SPEED;
+          const target = moving
+            ? clamp(Math.atan2(track.vy, Math.abs(track.vx)), -SHARK_MAX_PITCH, SHARK_MAX_PITCH)
+            : 0;
+          track.angle = track.fresh ? target : easeAngle(track.angle, target, TURN_RATE, track.dt);
+          const frame = Math.floor(view.time * 5 + i);
+          drawRotated(
+            ctx,
+            enemy.hostile ? set.alert : set.calm,
+            frame,
+            track.angle,
+            x,
+            y,
+            enemy.facing,
+          );
+        } else {
+          const set = sprites.enemies[enemy.kind];
+          const frames = enemy.hostile ? set.alert : set.calm;
+          drawSprite(
+            ctx,
+            frames[Math.floor(view.time * 5 + i) % frames.length],
+            x,
+            y,
+            enemy.facing,
+          );
+        }
         ctx.globalAlpha = 1;
       });
     },
@@ -132,12 +206,13 @@ export function createEntities(sprites: Sprites): Entities {
     drawDiver(ctx, view, state) {
       const { player } = state;
       if (player.hp > 0 && player.invulnerable > 0 && Math.floor(view.time * 20) % 2 !== 0) return;
-      const swimming = Math.hypot(player.vel.x, player.vel.y) > KICK_SPEED;
-      const frame = swimming ? Math.floor(view.time * 7) % sprites.diver.length : 0;
-      const bob = swimming ? 0 : Math.sin(view.time * 2.5);
-      drawSprite(
+      const { track, speed } = trackDiver(view, state);
+      const bob = speed > IDLE_SPEED ? 0 : Math.sin(view.time * 2.5);
+      drawRotated(
         ctx,
-        sprites.diver[frame],
+        sprites.diver,
+        KICK_CYCLE[Math.floor(track.phase) % KICK_CYCLE.length],
+        track.angle,
         player.pos.x - view.camX,
         player.pos.y - view.camY + bob,
         player.facing,
@@ -148,7 +223,8 @@ export function createEntities(sprites: Sprites): Entities {
       for (const shot of state.projectiles) {
         const x = shot.pos.x + shot.vel.x * alpha * STEP - view.camX;
         const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
-        if (shot.from === 'player') drawSprite(ctx, sprites.harpoon, x, y, shot.vel.x);
+        if (shot.from === 'player')
+          drawRotated(ctx, sprites.spear, 0, Math.atan2(shot.vel.y, shot.vel.x), x, y);
         else if (shot.from === 'teppo') drawSprite(ctx, sprites.bolt, x, y, 1);
         else {
           const speed = Math.hypot(shot.vel.x, shot.vel.y) || 1;

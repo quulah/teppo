@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { INK_FX, stepInk } from '../src/render/ink';
 import { PALETTE } from '../src/render/palette';
-import { INK, KNIFE, squidFrames } from '../src/render/sprites';
+import {
+  INK,
+  KNIFE,
+  SQUID_IDLE_FRAMES,
+  SQUID_JET_FRAMES,
+  squidFrames,
+} from '../src/render/sprites';
 
 const DT = 1 / 60;
 
 describe('squid grids', () => {
-  it('has drift and jet frames as rectangular palette grids', () => {
-    expect(squidFrames()).toHaveLength(3);
+  it('has jet and idle frames as rectangular palette grids', () => {
+    expect(squidFrames()).toHaveLength(SQUID_JET_FRAMES + SQUID_IDLE_FRAMES);
     for (const rows of [...squidFrames(), INK, KNIFE]) {
       expect(rows.every((row) => row.length === rows[0].length)).toBe(true);
       for (const ch of rows.join('')) expect(ch === '.' || ch in PALETTE).toBe(true);
