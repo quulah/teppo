@@ -21,7 +21,10 @@ export function spawnEnemy(kind: EnemyKind, pos: Vec): Enemy {
 
 /** Called when the enemy's contact hurt the diver. */
 export function onBite(enemy: Enemy): void {
-  if (enemy.kind === 'shark') enemy.flee = ENEMIES.shark.backOff;
+  if (enemy.kind !== 'shark') return;
+  const c = ENEMIES.shark;
+  enemy.chase = Math.max(enemy.chase, c.chewTime);
+  enemy.timer = c.giveUp;
 }
 
 /** Leaves a stationary cloud, but only when no jet is already under way. */
@@ -39,22 +42,6 @@ function startJet(state: GameState, enemy: Enemy): void {
     life: c.life,
     hit: false,
   });
-}
-
-/** Pulls the shark back onto its territory circle after a move. */
-function clampToTerritory(state: GameState, enemy: Enemy): void {
-  const dx = enemy.pos.x - enemy.spawn.x;
-  const dy = enemy.pos.y - enemy.spawn.y;
-  const dist = Math.hypot(dx, dy);
-  const excess = dist - ENEMIES.shark.territory;
-  if (excess > 0)
-    moveBody(
-      state.world,
-      enemy.pos,
-      ENEMIES.shark.radius,
-      (-dx / dist) * excess,
-      (-dy / dist) * excess,
-    );
 }
 
 function patrol(state: GameState, enemy: Enemy, speed: number, range: number, dt: number): void {
@@ -157,14 +144,9 @@ export function updateEnemies(state: GameState, dt: number): void {
             enemy.hostile = false;
             enemy.timer = 0;
             enemy.chase = c.calmDown;
-            enemy.flee = 0;
           }
         }
-        if (enemy.hostile && enemy.flee > 0) {
-          enemy.flee -= dt;
-          swimAway(state, enemy, player.pos, c.speed, dt);
-          clampToTerritory(state, enemy);
-        } else if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
+        if (enemy.hostile) swimToward(state, enemy, player.pos, c.speed, dt);
         else if (
           Math.abs(enemy.pos.y - enemy.home.y) > 1 ||
           Math.abs(enemy.pos.x - enemy.home.x) > c.patrolRange + 1
