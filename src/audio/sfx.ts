@@ -3,6 +3,7 @@ import { noise, tone } from './synth';
 
 const MIN_GAP = 0.04;
 const MAX_VOICES = 12;
+const ALWAYS_PLAY = new Set<SimEvent['type']>(['victory', 'defeat', 'teppoArrives']);
 
 const PICKUP_FREQ: Record<Exclude<Resource, 'pearl'>, number> = {
   shell: 784,
@@ -310,8 +311,10 @@ export function createSfx(
     const now = ctx.currentTime;
     for (const event of events) {
       endTimes = endTimes.filter((end) => end > now);
-      const last = lastPlayed.get(event.type);
-      if ((last !== undefined && now - last < MIN_GAP) || endTimes.length >= MAX_VOICES) continue;
+      if (!ALWAYS_PLAY.has(event.type)) {
+        const last = lastPlayed.get(event.type);
+        if ((last !== undefined && now - last < MIN_GAP) || endTimes.length >= MAX_VOICES) continue;
+      }
       lastPlayed.set(event.type, now);
       endTimes.push(now + play(ctx, dest, now, event));
     }
