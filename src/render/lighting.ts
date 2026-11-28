@@ -1,7 +1,7 @@
 import { PLAYER, TILE } from '../sim/config';
 import type { GameState, World } from '../sim/types';
 import { zoneBlend } from './depth';
-import { TEPPO_TIP, teppoFacing, teppoVisible } from './entities';
+import { TEPPO_TIP, lairFloor, teppoFacing, teppoVisible } from './entities';
 import { AMBIENT, DARKNESS, lerp, mixColour } from './palette';
 import { DIVER_LAMP, LURE } from './sprites';
 import { HEIGHT, WIDTH, type View } from './view';
@@ -165,19 +165,29 @@ export function createLighting(): Lighting {
       for (const shot of state.projectiles)
         if (shot.from === 'teppo') add(shot.pos.x, shot.pos.y, 26, 0.9, '255, 79, 216', 0.4);
         else add(shot.pos.x, shot.pos.y, 12, 0.5, '255, 255, 255', 0.15);
-      if (teppoVisible(state)) {
+      if (teppoVisible(state, view)) {
         const glow = state.teppo.phase === 2 ? '255, 79, 216' : '95, 224, 208';
         const face = teppoFacing(state);
-        add(state.teppo.pos.x, state.teppo.pos.y, 70, 0.8, glow, 0.15);
+        const fade = state.teppo.state === 'gone' ? 1 - view.retreat : 1;
+        add(state.teppo.pos.x, state.teppo.pos.y, 70, 0.8 * fade, glow, 0.15 * fade);
         add(
           state.teppo.pos.x + face * TEPPO_TIP.x,
           state.teppo.pos.y + TEPPO_TIP.y,
           34,
-          0.95,
+          0.95 * fade,
           glow,
-          0.45,
+          0.45 * fade,
         );
       }
+
+      const { pearl, cage } = state.lair;
+      const open = state.teppo.state === 'gone' ? 1 : 0.55;
+      if (!pearl.taken) {
+        const pulse = 1 + 0.12 * Math.sin(view.time * 2.4);
+        add(pearl.pos.x, pearl.pos.y, 72 * open * pulse, 1, '255, 214, 245', 0.28);
+        add(pearl.pos.x, pearl.pos.y, 20 * pulse, 1, '210, 255, 255', 0.15);
+      }
+      add(cage.pos.x, lairFloor(cage.pos) - 12, 40 * open, 1, '255, 190, 110', 0.45);
 
       for (let i = 0; i < count; i++) {
         const light = lights[i];

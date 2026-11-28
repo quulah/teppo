@@ -5,10 +5,12 @@ import { buildSprites } from './atlas';
 import { createEntities } from './entities';
 import { createFont } from './font';
 import { drawGateDark, drawGateHint } from './gate';
+import { drawCageProgress, drawLairHints } from './hints';
 import { createHud } from './hud';
 import { createLighting } from './lighting';
 import { createParticles } from './particles';
 import { drawPlants } from './plants';
+import { createRetreatTracker } from './retreat';
 import { createScreens } from './screens';
 import { createTerrain } from './terrain';
 import { HEIGHT, WIDTH, type View } from './view';
@@ -34,7 +36,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const entities = createEntities(sprites);
   const hud = createHud(font, sprites);
   const screens = createScreens(font, sprites);
-  const view: View = { camX: 0, camY: 0, time: 0 };
+  const retreat = createRetreatTracker();
+  const view: View = { camX: 0, camY: 0, time: 0, retreat: 0 };
   let lastTime = performance.now() / 1000;
 
   function placeCamera(state: GameState): void {
@@ -72,6 +75,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       );
     ctx.globalAlpha = 1;
 
+    entities.drawCage(ctx, view, state);
     entities.drawNodes(ctx, view, state);
     entities.drawEnemies(ctx, view, state);
     entities.drawTeppo(ctx, view, state);
@@ -86,6 +90,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
     lighting.drawDarkness(ctx, view, state);
     ctx.imageSmoothingEnabled = false;
     drawGateDark(ctx, view, state);
+    entities.drawPearl(ctx, view, state);
     entities.drawDiver(ctx, view, state);
   }
 
@@ -107,6 +112,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       const dt = Math.min(MAX_FRAME_SECONDS, Math.max(0, now - lastTime));
       lastTime = now;
       view.time = now;
+      view.retreat = retreat.update(state, dt);
       ctx.imageSmoothingEnabled = false;
 
       placeCamera(state);
@@ -125,6 +131,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
           return screens.paused(ctx);
         case 'playing':
           hud.draw(ctx, view, state);
+          drawCageProgress(ctx, view, state);
+          drawLairHints(ctx, font, state);
           return drawGateHint(ctx, font, state);
       }
     },
