@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TILE, ZONES } from '../src/sim/config';
+import { TILE, WORLD, ZONES } from '../src/sim/config';
 import { generateWorld, isSolid, reachable, zoneAt } from '../src/sim/world';
 
 describe('world generation', () => {
@@ -47,11 +47,19 @@ describe('world generation', () => {
       expect(world.nodeSpawns.filter((n) => n.kind === kind).length).toBeGreaterThan(pearls);
   });
 
-  it('has an air pocket roughly every 250 px of depth', () => {
+  it('has an air pocket roughly every 800 px of depth', () => {
     const depths = generateWorld(5)
       .airPockets.map((a) => a.pos.y)
       .sort((a, b) => a - b);
-    expect(depths.length).toBeGreaterThanOrEqual(9);
-    for (let i = 1; i < depths.length; i++) expect(depths[i] - depths[i - 1]).toBeLessThan(400);
+    expect(depths.length).toBeGreaterThanOrEqual(11);
+    for (let i = 1; i < depths.length; i++) expect(depths[i] - depths[i - 1]).toBeLessThan(1000);
+  });
+
+  it('is 580 tiles deep with the lair at the bottom and the gate above it', () => {
+    const world = generateWorld(2);
+    expect(world.height).toBe(580);
+    expect(ZONES[ZONES.length - 1]).toMatchObject({ top: 8800, bottom: 9280 });
+    expect(WORLD.gateDepth).toBeLessThan(8800);
+    expect(world.nodeSpawns.length).toBeGreaterThan(200);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEPPO, TILE, TIMING } from '../src/sim/config';
+import { TEPPO, TILE, TIMING, ZONES } from '../src/sim/config';
 import { scoreBreakdown } from '../src/sim/score';
 import { step } from '../src/sim/step';
 import { damageTeppo } from '../src/sim/teppo';
@@ -36,7 +36,8 @@ describe('Teppo comes', () => {
 
   it('begins the encounter when the diver enters the lair', () => {
     const state = arena();
-    state.player.pos.y = 2210;
+    state.player.upgrades.lamp = true;
+    state.player.pos.y = ZONES[3].top + 10;
     step(state, IDLE, DT);
     expect(state.teppo.state).toBe('fighting');
     expect(state.mood).toBe('boss');
@@ -53,7 +54,7 @@ describe('Teppo comes', () => {
     state.time = TIMING.teppoArrival;
     step(state, IDLE, DT);
     expect(state.teppo.state).toBe('rising');
-    expect(run(state, 12)).toContain('teppoArrives');
+    expect(run(state, 50)).toContain('teppoArrives');
     expect(state.teppo.state).toBe('fighting');
     expect(state.mood).toBe('boss');
     const { pos } = state.teppo;
