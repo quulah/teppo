@@ -1,0 +1,110 @@
+import type { GameState } from '../sim/types';
+import { drawSprite, type Sprites } from './atlas';
+import { hash } from './hash';
+import { TEPPO_SIZE } from './sprites';
+import { HEIGHT, type View } from './view';
+
+const STEP = 1 / 60;
+
+/** Trident tip relative to Teppo's centre when he faces right. */
+export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
+
+export function teppoVisible(state: GameState): boolean {
+  const lair = state.world.zones[state.world.zones.length - 1];
+  return state.teppo.state !== 'waiting' || state.player.pos.y > lair.top - HEIGHT;
+}
+
+export function teppoFacing(state: GameState): -1 | 1 {
+  return state.player.pos.x < state.teppo.pos.x ? -1 : 1;
+}
+
+export interface Entities {
+  drawNodes(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  drawEnemies(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  drawTeppo(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  drawDiver(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  drawProjectiles(ctx: CanvasRenderingContext2D, view: View, state: GameState, alpha: number): void;
+}
+
+export function createEntities(sprites: Sprites): Entities {
+  return {
+    drawNodes(ctx, view, state) {
+      state.nodes.forEach((node, i) => {
+        const bob = Math.sin(view.time * 2 + hash(i, 5) * 6.28);
+        drawSprite(
+          ctx,
+          sprites.nodes[node.kind],
+          node.pos.x - view.camX,
+          node.pos.y - view.camY + bob,
+          1,
+        );
+      });
+    },
+
+    drawEnemies(ctx, view, state) {
+      state.enemies.forEach((enemy, i) => {
+        const set = sprites.enemies[enemy.kind];
+        const frames = enemy.hostile ? set.alert : set.calm;
+        const frame = frames[Math.floor(view.time * 5 + i) % frames.length];
+        const stunned = enemy.stun > 0 && Math.floor(view.time * 20) % 2 === 0;
+        if (stunned) ctx.globalAlpha = 0.5;
+        drawSprite(ctx, frame, enemy.pos.x - view.camX, enemy.pos.y - view.camY, enemy.facing);
+        ctx.globalAlpha = 1;
+      });
+    },
+
+    drawTeppo(ctx, view, state) {
+      if (!teppoVisible(state)) return;
+      const { teppo, player } = state;
+      const tx = teppo.pos.x - view.camX;
+      const ty = teppo.pos.y - view.camY;
+      if (teppo.tether) {
+        const px = player.pos.x - view.camX;
+        const py = player.pos.y - view.camY;
+        const length = Math.hypot(px - tx, py - ty);
+        const dots = Math.floor(length / 3);
+        for (let n = 0; n <= dots; n++) {
+          const t = n / dots;
+          const wobble = Math.sin(view.time * 12 + n * 0.8) * 1.5;
+          ctx.fillStyle = n % 2 === 0 ? '#ffe066' : '#ff9b3d';
+          ctx.fillRect(
+            Math.round(tx + (px - tx) * t + wobble),
+            Math.round(ty + (py - ty) * t),
+            2,
+            2,
+          );
+        }
+      }
+      const look =
+        teppo.state === 'stunned'
+          ? sprites.teppo.stunned
+          : teppo.phase === 2
+            ? sprites.teppo.enraged
+            : sprites.teppo.normal;
+      if (teppo.state === 'dead') ctx.globalAlpha = 0.6;
+      drawSprite(ctx, look, tx, ty, teppoFacing(state));
+      ctx.globalAlpha = 1;
+    },
+
+    drawDiver(ctx, view, state) {
+      const { player } = state;
+      if (player.invulnerable > 0 && Math.floor(state.time * 20) % 2 !== 0) return;
+      drawSprite(
+        ctx,
+        sprites.diver,
+        player.pos.x - view.camX,
+        player.pos.y - view.camY,
+        player.facing,
+      );
+    },
+
+    drawProjectiles(ctx, view, state, alpha) {
+      for (const shot of state.projectiles) {
+        const x = shot.pos.x + shot.vel.x * alpha * STEP - view.camX;
+        const y = shot.pos.y + shot.vel.y * alpha * STEP - view.camY;
+        if (shot.from === 'teppo') drawSprite(ctx, sprites.bolt, x, y, 1);
+        else drawSprite(ctx, sprites.harpoon, x, y, shot.vel.x);
+      }
+    },
+  };
+}
