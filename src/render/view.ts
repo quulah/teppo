@@ -7,4 +7,6 @@ export interface View {
   camY: number;
   /** Animation clock in seconds, independent of simulation time so a paused scene keeps moving. */
   time: number;
+  /** Teppo's fade-out after his retreat, 0 (not started) to 1 (invisible). */
+  retreat: number;
 }

@@ -78,7 +78,7 @@ export function createHud(font: Font, sprites: Sprites): Hud {
         font.draw(ctx, 'TEPPO', 94, 4, UI.text);
         font.drawRight(ctx, String(Math.max(0, Math.ceil(teppo.hp))), 226, 4, UI.dim);
         bar(ctx, 93, 10, 134, 5, teppo.hp / TEPPO.hp, teppo.phase === 2 ? '#ff4fd8' : UI.boss);
-      } else if (state.time >= TIMING.teppoWarning) {
+      } else if (teppo.state !== 'gone' && state.time >= TIMING.teppoWarning) {
         const seconds = Math.max(0, Math.ceil(TIMING.teppoArrival - state.time));
         panel(ctx, 100, 28, 120, 21);
         font.drawCentred(ctx, 'TEPPO COMES', WIDTH / 2, 31, blink ? UI.warn : '#ffffff', 2);

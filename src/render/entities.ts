@@ -1,7 +1,9 @@
+import { TILE } from '../sim/config';
 import type { GameState } from '../sim/types';
 import { drawSprite, type Sprites } from './atlas';
 import { hash } from './hash';
-import { TEPPO_SIZE } from './sprites';
+import { RETREAT_SINK } from './retreat';
+import { CAGE_SIZE, TEPPO_SIZE } from './sprites';
 import { HEIGHT, type View } from './view';
 
 const STEP = 1 / 60;
@@ -10,9 +12,15 @@ const KICK_SPEED = 8;
 /** Trident tip relative to Teppo's centre when he faces right. */
 export const TEPPO_TIP = { x: 14, y: -TEPPO_SIZE.h / 2 };
 
-export function teppoVisible(state: GameState): boolean {
+export function teppoVisible(state: GameState, view: View): boolean {
+  if (state.teppo.state === 'gone') return view.retreat < 1;
   const lair = state.world.zones[state.world.zones.length - 1];
   return state.teppo.state !== 'waiting' || state.player.pos.y > lair.top - HEIGHT;
+}
+
+/** The cage's feet and the pearl's underside rest on the floor half a tile below their positions. */
+export function lairFloor(pos: { y: number }): number {
+  return pos.y + TILE / 2;
 }
 
 export function teppoFacing(state: GameState): -1 | 1 {
@@ -20,6 +28,9 @@ export function teppoFacing(state: GameState): -1 | 1 {
 }
 
 export interface Entities {
+  drawCage(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
+  /** Drawn after the darkness pass: the pearl is a light source, not lit. */
+  drawPearl(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawNodes(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawEnemies(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
   drawTeppo(ctx: CanvasRenderingContext2D, view: View, state: GameState): void;
@@ -29,6 +40,30 @@ export interface Entities {
 
 export function createEntities(sprites: Sprites): Entities {
   return {
+    drawCage(ctx, view, state) {
+      const { cage } = state.lair;
+      const frame = sprites.lair.cage[Math.floor(view.time * 1.5) % sprites.lair.cage.length];
+      drawSprite(
+        ctx,
+        frame,
+        cage.pos.x - view.camX,
+        lairFloor(cage.pos) - CAGE_SIZE.h / 2 - view.camY,
+        1,
+      );
+    },
+
+    drawPearl(ctx, view, state) {
+      const { pearl } = state.lair;
+      if (pearl.taken) return;
+      drawSprite(
+        ctx,
+        sprites.lair.pearl,
+        pearl.pos.x - view.camX,
+        pearl.pos.y - view.camY + Math.sin(view.time * 1.5),
+        1,
+      );
+    },
+
     drawNodes(ctx, view, state) {
       state.nodes.forEach((node, i) => {
         const bob = Math.sin(view.time * 2 + hash(i, 5) * 6.28);
@@ -55,10 +90,11 @@ export function createEntities(sprites: Sprites): Entities {
     },
 
     drawTeppo(ctx, view, state) {
-      if (!teppoVisible(state)) return;
+      if (!teppoVisible(state, view)) return;
       const { teppo, player } = state;
+      const gone = teppo.state === 'gone';
       const tx = teppo.pos.x - view.camX;
-      const ty = teppo.pos.y - view.camY;
+      const ty = teppo.pos.y - view.camY + (gone ? view.retreat * RETREAT_SINK : 0);
       if (teppo.tether) {
         const px = player.pos.x - view.camX;
         const py = player.pos.y - view.camY;
@@ -82,7 +118,7 @@ export function createEntities(sprites: Sprites): Entities {
           : teppo.phase === 2
             ? sprites.teppo.enraged
             : sprites.teppo.normal;
-      if (teppo.state === 'gone') ctx.globalAlpha = 0.6;
+      if (gone) ctx.globalAlpha = 1 - view.retreat;
       drawSprite(ctx, look, tx, ty, teppoFacing(state));
       ctx.globalAlpha = 1;
     },

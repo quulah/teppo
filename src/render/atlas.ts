@@ -11,9 +11,11 @@ import {
   TEPPO_SWAPS,
   WARD,
   anglerGrid,
+  cageFrames,
   diverFrames,
   fishFrames,
   jellyfishFrames,
+  pearlGrid,
   sharkGrid,
   teppoGrid,
   turtleGrid,
@@ -36,6 +38,7 @@ export interface Sprites {
   ward: Sprite;
   teppo: { normal: Sprite; enraged: Sprite; stunned: Sprite };
   pocket: HTMLCanvasElement;
+  lair: { pearl: Sprite; cage: Sprite[] };
 }
 
 function canvas(w: number, h: number): HTMLCanvasElement {
@@ -106,6 +109,7 @@ export function buildSprites(): Sprites {
       stunned: buildSprite(teppo, TEPPO_SWAPS.stunned),
     },
     pocket: pocketSprite(),
+    lair: { pearl: buildSprite(pearlGrid()), cage: cageFrames().map((f) => buildSprite(f)) },
   };
 }
 
