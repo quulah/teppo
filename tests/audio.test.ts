@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAudio } from '../src/audio/audio';
 import { echoes } from '../src/audio/endings';
 import { muffleSchedule } from '../src/audio/muffle';
+import { RESUME_WINDOW, resumeStep } from '../src/audio/music';
 import { ROOT, midiToFreq, scaleNote } from '../src/audio/notes';
 
 describe('notes', () => {
@@ -56,5 +57,15 @@ describe('createAudio without WebAudio', () => {
     const audio = createAudio();
     expect(audio.toggleMute()).toBe(true);
     expect(audio.toggleMute()).toBe(false);
+  });
+});
+
+describe('resumeStep', () => {
+  it('continues a track that fell silent recently', () => {
+    expect(resumeStep(10, 10 + RESUME_WINDOW - 1, 300)).toBe(300);
+  });
+
+  it('restarts a track that has been silent for long', () => {
+    expect(resumeStep(10, 10 + RESUME_WINDOW + 1, 300)).toBe(0);
   });
 });

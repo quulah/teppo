@@ -7,6 +7,15 @@ import type { PatternSet } from './synth';
 const TICK_MS = 25;
 const HORIZON = 0.1;
 export const CROSSFADE = 1.5;
+/** A track brought back within this many seconds of falling silent continues instead of restarting. */
+export const RESUME_WINDOW = 8;
+/** Extra scheduling after a fade-out ends, so tails are not cut. */
+const FADE_TAIL = 0.3;
+
+/** The step a silent track picks up from when it is faded back in. */
+export function resumeStep(silentSince: number, now: number, step: number): number {
+  return now - silentSince <= RESUME_WINDOW ? step : 0;
+}
 
 interface Track {
   bus: GainNode;
@@ -14,7 +23,7 @@ interface Track {
   stepDur: number;
   step: number;
   nextTime: number;
-  /** Time after which the bus is silent and scheduling can stop. */
+  /** Time after which the bus is silent and scheduling can stop; once past, when it fell silent. */
   audibleUntil: number;
 }
 
@@ -51,7 +60,6 @@ export function createMusic(ctx: AudioContext, dest: AudioNode, initial: Mood): 
     for (const mood of moods) {
       const t = tracks[mood];
       if (now > t.audibleUntil) {
-        t.step = 0;
         t.nextTime = now + 0.05;
         continue;
       }
@@ -81,12 +89,13 @@ export function createMusic(ctx: AudioContext, dest: AudioNode, initial: Mood): 
         gain.linearRampToValueAtTime(target, now + CROSSFADE);
         if (m === mood) {
           if (now > t.audibleUntil) {
-            t.step = 0;
+            t.step = resumeStep(t.audibleUntil, now, t.step);
             t.nextTime = now + 0.05;
           }
           t.audibleUntil = Infinity;
-        } else if (t.audibleUntil === Infinity) {
-          t.audibleUntil = now + CROSSFADE + 0.3;
+        } else if (t.audibleUntil >= now) {
+          // Also re-times a fade already under way: its ramp was just restarted from now.
+          t.audibleUntil = now + CROSSFADE + FADE_TAIL;
         }
       }
     },
