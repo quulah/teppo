@@ -33,9 +33,13 @@ While tethered the diver SHALL be pulled toward Teppo. The tether SHALL break wh
 - **WHEN** the tethered diver reaches Teppo without breaking free
 - **THEN** the run ends in defeat
 
-### Requirement: Victory
-Reducing Teppo's health to zero SHALL end the run in victory and award the boss bonus.
+### Requirement: Teppo cannot die
+Teppo's health SHALL never fall below 10. When damage would take it to 10 or less he SHALL retreat into the dark: the tether breaks, his bolts and summoned sharks vanish, he disappears, and he SHALL NOT return for the rest of the run. The mood SHALL return to calm. The boss bonus SHALL be awarded at that moment. The run SHALL NOT end at the retreat.
 
-#### Scenario: Teppo defeated
-- **WHEN** Teppo's health reaches zero
-- **THEN** the run ends in victory and the score includes the boss bonus
+#### Scenario: Teppo retreats
+- **WHEN** the diver's damage brings Teppo to 10 health or less
+- **THEN** Teppo retreats, his projectiles and summoned sharks are removed, the music returns to calm and the run continues
+
+#### Scenario: Teppo never returns
+- **WHEN** Teppo has retreated
+- **THEN** no timed arrival, tether or bolt happens again in this run

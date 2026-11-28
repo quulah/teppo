@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Scoring
-Score SHALL be the sum of treasure value collected, kill rewards, a depth bonus for the deepest point reached and, on victory only, the boss bonus plus bonuses for remaining health and for finishing faster. The score screen SHALL show the breakdown.
+Score SHALL be the sum of treasure value collected, kill rewards, a depth bonus for the deepest point reached, the boss bonus once Teppo has retreated, and, on a win only, bonuses for remaining health and for finishing faster plus an ending bonus: a large one for the pearl ending and a smaller one for the friend ending. The score screen SHALL show the breakdown.
 
-#### Scenario: Victory scores higher than death
-- **WHEN** two runs collect and kill identically but only one defeats Teppo
-- **THEN** the victorious run has the higher score
+#### Scenario: A win scores higher than a loss
+- **WHEN** two runs collect and kill identically but only one ends in a win
+- **THEN** the winning run has the higher score
+
+#### Scenario: Rich or friend
+- **WHEN** two otherwise identical runs end, one with the pearl and one with Brlrlrggh'h
+- **THEN** the pearl run has the higher score and each run's ending is named on the score screen and the board
 
 ### Requirement: Local top ten
 After each run that qualifies for the top ten the player SHALL enter a name of 1 to 10 characters, prefilled with the last name used. The ten best runs SHALL persist in the browser across reloads, each with name, score, outcome and date, sorted by score descending. The board SHALL be shown on the title and score screens with the run just finished highlighted.

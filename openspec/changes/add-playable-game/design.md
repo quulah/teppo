@@ -41,13 +41,13 @@ e2e/                   Playwright smoke test
 
 ```ts
 type Mood = 'calm' | 'danger' | 'boss';
-type Outcome = 'playing' | 'dead' | 'dragged' | 'victory';
+type Outcome = 'playing' | 'dead' | 'dragged' | 'pearl' | 'friend';
 type Resource = 'shell' | 'stone' | 'kelp' | 'scrap' | 'pearl';
 type Upgrade = 'harpoon' | 'armour' | 'tank' | 'lamp' | 'ward';
 
 interface Input {            // held state plus edge-triggered presses for this step
   moveX: -1 | 0 | 1; moveY: -1 | 0 | 1;
-  attack: boolean; useSalve: boolean;
+  attack: boolean; useSalve: boolean; interact: boolean; // interact is held, not an edge
 }
 
 interface GameState {
@@ -55,7 +55,8 @@ interface GameState {
   world: World;                           // tiles, zone bounds, air pockets, plants (static)
   player: Player;                         // pos, vel, facing, hp, oxygen, oxygenMax, inventory, upgrades, salves, wardCharges, invulnerable, attackCooldown, maxDepth
   nodes: ResourceNode[]; enemies: Enemy[]; projectiles: Projectile[];
-  teppo: Teppo;                           // state: 'waiting' | 'rising' | 'fighting' | 'stunned' | 'dead', hp, phase, tether
+  teppo: Teppo;                           // state: 'waiting' | 'rising' | 'fighting' | 'stunned' | 'gone', hp (floor 10), phase, tether
+  lair: { pearl: { pos; taken }; cage: { pos; progress } };  // objectives, claimable only once teppo.state is 'gone'
   mood: Mood; outcome: Outcome;
   stats: { treasure: number; kills: number };
   events: SimEvent[];                     // cleared at the start of each step, filled during it
@@ -67,7 +68,7 @@ craft(state: GameState, id: RecipeId): boolean
 scoreBreakdown(state: GameState): { treasure; kills; depth; boss; health; speed; total }
 ```
 
-`SimEvent` is a discriminated union (`collect`, `attack`, `hit`, `hurt`, `kill`, `craft`, `lowOxygen`, `teppoWarning`, `teppoArrives`, `tether`, `tetherBreak`, `phase2`, `victory`, `defeat`), each carrying a position where one makes sense. It is the only channel from rules to sound and particles.
+`SimEvent` is a discriminated union (`collect`, `attack`, `hit`, `hurt`, `kill`, `craft`, `lowOxygen`, `teppoWarning`, `teppoArrives`, `teppoRetreats`, `tether`, `tetherBreak`, `phase2`, `claim` with `ending: 'pearl' | 'friend'`, `defeat`), each carrying a position where one makes sense. It is the only channel from rules to sound and particles.
 
 State is mutated in place: one small game, one owner, and immutable copies of a tile map sixty times a second buy nothing.
 
@@ -92,9 +93,11 @@ Internal resolution 320x180. Tiles 16 px. World 30 tiles wide (480 px) by 580 ti
 | Shark | hp 36, 12 damage, sight 90 px, speed 60 px/s, gives up after 3 s without sight or beyond 160 px, 300 points |
 | Anglerfish | hp 30, 16 damage, lunge 150 px/s, 350 points |
 | Treasure values | shell 20, stone 10, kelp 10, scrap 40, pearl 150 |
-| Teppo | hp 320; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
+| Teppo | hp 320, floor 10 (retreats at 10, `TEPPO.retreatHp`), rise speed 450 px/s; bolts: 3-spread, 10 damage, every 2.2 s (1.5 s in phase 2); tether every 9 s (6.5 s), pull 55 px/s, breaks after 36 damage, stun 2 s; contact reach 14 px; summons 2 sharks at phase 2 |
 | Timing | Teppo warning at 3:45, arrival at 4:00, danger mood lingers 4 s |
-| Score | depth 1 point/px of max depth; boss 5000; health 10/hp; speed 20 per second under 5:00 |
+| Score | depth 1 point/px of max depth; boss 5000 on retreat; on a win: health 10/hp, speed 20 per second under 5:00, pearl ending 10000, friend ending 3000 |
+| Lair | pearl and cage about 120 px apart near the lair floor; freeing takes 1.5 s of held interact within 20 px of the cage |
+| Enemy density | ZONE_TABLES enemy counts scaled by zone length, then times 0.6 (rounded up, minimum 1 where present) |
 
 Oxygen is the pacing lever: a diver who never refills lasts about a minute, so air pockets shape the route.
 

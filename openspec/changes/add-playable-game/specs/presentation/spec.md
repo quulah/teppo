@@ -25,6 +25,13 @@ The diver SHALL read as a diver in silhouette against the lit water: head with m
 - **WHEN** the diver stands in the middle of the light glow
 - **THEN** the diver's outline and mask remain distinct from the glow
 
+### Requirement: Lair objectives and endings
+The pearl SHALL glow brightly and the cage SHALL hold a visible murloc. When Teppo has retreated, a hint SHALL name each objective and its action. While interact is held at the cage a progress indicator SHALL fill. Teppo's retreat SHALL be visible as him fading into the dark. The score screen SHALL give each ending its own headline: the pearl ending that the diver is rich, the friend ending that Brlrlrggh'h is free and the diver has a friend for all eternity and is still poor.
+
+#### Scenario: Teppo retreats
+- **WHEN** Teppo retreats
+- **THEN** he fades out of view and the objectives' hints appear
+
 ### Requirement: Living water
 Kelp and other plants SHALL sway continuously, with fronds bending along their length. Bubbles SHALL rise from the diver and from air pockets, and drifting particles SHALL give a sense of depth and current.
 
@@ -51,7 +58,7 @@ Music SHALL be synthesised at runtime in three moods: calm (slow, ambient) when 
 - **THEN** the music crossfades to boss techno and stays there until the run ends
 
 ### Requirement: Sound effects
-Collecting, attacking, hitting, taking damage, crafting, low oxygen, Teppo's arrival, victory and defeat SHALL each have a distinct synthesised sound.
+Collecting, attacking, hitting, taking damage, crafting, low oxygen, Teppo's arrival, Teppo's retreat, each win ending and defeat SHALL each have a distinct synthesised sound.
 
 #### Scenario: Collect sound
 - **WHEN** the diver collects a resource

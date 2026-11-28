@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Keyboard swimming
-The diver SHALL swim in eight directions with WASD or the arrow keys, attack with Space, open crafting with E, use a salve with Q, pause with P or Escape, and toggle mute with M. The diver SHALL NOT pass through terrain.
+The diver SHALL swim in eight directions with WASD or the arrow keys, attack with Space, open crafting with E, use a salve with Q, interact with F, pause with P or Escape, and toggle mute with M. The diver SHALL NOT pass through terrain.
 
 #### Scenario: Swim into a wall
 - **WHEN** the player holds a direction key toward solid terrain
@@ -77,8 +77,27 @@ The diver SHALL start with a short-range knife. Attacks SHALL have a cooldown an
 - **WHEN** the player attacks with an enemy inside the knife arc
 - **THEN** the enemy takes damage and is knocked back
 
+### Requirement: The lair objectives
+Teppo's lair SHALL hold two objectives a little apart: the Pearl of Infinite Value, and a cage holding the murloc Brlrlrggh'h. Neither SHALL be claimable until Teppo has retreated. The diver claims the pearl by touching it, and frees Brlrlrggh'h by holding the interact key (F) within reach of the cage for a short time. Claiming either SHALL end the run at once, and the other SHALL then be lost.
+
+#### Scenario: Too early
+- **WHEN** the diver touches the pearl or holds interact at the cage while Teppo is still in the lair
+- **THEN** nothing is claimed
+
+#### Scenario: Take the pearl
+- **WHEN** Teppo has retreated and the diver touches the pearl
+- **THEN** the run ends in the pearl ending
+
+#### Scenario: Free the murloc
+- **WHEN** Teppo has retreated and the diver holds interact at the cage until the progress completes
+- **THEN** the run ends in the friend ending
+
+#### Scenario: Let go early
+- **WHEN** the diver releases interact or leaves the cage's reach before the progress completes
+- **THEN** the progress resets and the cage stays shut
+
 ### Requirement: Run end
-A run SHALL end in death when health reaches zero, in defeat when Teppo drags the diver into the Deeps, or in victory when Teppo is defeated. Every ending SHALL lead to the score screen, from which a new run starts with one key press.
+A run SHALL end in death when health reaches zero, in defeat when Teppo drags the diver into the Deeps, or in a win when the diver claims a lair objective (pearl ending or friend ending). Every ending SHALL lead to the score screen, from which a new run starts with one key press.
 
 #### Scenario: Death
 - **WHEN** the diver's health reaches zero
