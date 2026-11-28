@@ -79,6 +79,37 @@ export const TERRAIN: Record<ZoneName, { base: string; light: string; dark: stri
   lair: { base: '#3a2144', light: '#5b3868', dark: '#1d0f26' },
 };
 
+/** Interior tones for the rock patterns: strata, moss, basalt columns and carved blocks. */
+export const TERRAIN_DETAIL: Record<ZoneName, { a: string; b: string; c: string }> = {
+  shallows: { a: '#7f6c70', b: '#5a4d5e', c: '#a08a86' },
+  kelp: { a: '#4a6638', b: '#6f9048', c: '#2c3a2a' },
+  abyss: { a: '#353a50', b: '#202433', c: '#5a6388' },
+  lair: { a: '#46285a', b: '#2a1635', c: '#6e4a82' },
+};
+
+/** Decoration sprites: PALETTE plus extra characters. '1' '2' '3' are the zone's rock light, base and dark. */
+export const DECO_PALETTE: Record<string, string> = {
+  ...PALETTE,
+  e: '#ff8a7a',
+  f: '#d4476a',
+  j: '#f2e2b8',
+  l: '#d8bb82',
+  v: '#a98a58',
+  z: '#a6d65a',
+  E: '#5f8f3a',
+  F: '#355a2c',
+  H: '#e8dcc0',
+  I: '#b8a98c',
+  J: '#7de8ff',
+  K: '#2aa5c0',
+  L: '#0f5a78',
+  Q: '#d8a8ff',
+  V: '#9a5ae0',
+  X: '#4a2a86',
+  Z: '#e6e0cf',
+  i: '#a89f8a',
+};
+
 export const PLANT_COLOURS: Record<ZoneName, string[]> = {
   shallows: ['#4fae4a', '#6bd46b', '#8fe08f'],
   kelp: ['#2f8f4e', '#3fae6a', '#1d6f4a'],
