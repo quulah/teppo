@@ -10,12 +10,14 @@ const SCROLL_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'Arro
 export function createInput(target: Window) {
   const held = new Set<string>();
   const presses: KeyPress[] = [];
+  let attackLatched = false;
 
   target.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (SCROLL_KEYS.has(event.code)) event.preventDefault();
     if (event.repeat) return;
     held.add(event.code);
+    if (event.code === 'Space') attackLatched = true;
     presses.push({ code: event.code, key: event.key });
   });
   target.addEventListener('keyup', (event) => held.delete(event.code));
@@ -29,11 +31,20 @@ export function createInput(target: Window) {
     /** Keys pressed since the last call, in order. */
     takePresses: (): KeyPress[] => presses.splice(0),
     /** Held keys as a simulation input; `useSalve` is an edge and is set by the caller. */
-    snapshot: (): Input => ({
-      moveX: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
-      moveY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
-      attack: held.has('Space'),
-      useSalve: false,
-    }),
+    snapshot: (): Input => {
+      const attack = held.has('Space') || attackLatched;
+      attackLatched = false;
+      return {
+        moveX: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
+        moveY: axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']),
+        attack,
+        useSalve: false,
+      };
+    },
+    /** Forgets a held or pending Space, so a menu confirm does not swing the knife. */
+    clearAttack: (): void => {
+      held.delete('Space');
+      attackLatched = false;
+    },
   };
 }

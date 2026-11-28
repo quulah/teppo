@@ -32,6 +32,7 @@ function startRun(): void {
   screen = { kind: 'playing' };
   accumulator = 0;
   salveQueued = false;
+  input.clearAttack();
 }
 
 function endRun(now: number): void {
@@ -117,9 +118,9 @@ function frame(now: number): void {
   for (const press of input.takePresses()) onKey(press, now);
   events.push(...state.events);
 
+  const held = input.snapshot();
   if (screen.kind === 'playing') {
     accumulator += elapsed;
-    const held = input.snapshot();
     for (let n = 0; n < MAX_STEPS_PER_FRAME && accumulator >= STEP; n++) {
       step(state, { ...held, useSalve: salveQueued }, STEP);
       salveQueued = false;
